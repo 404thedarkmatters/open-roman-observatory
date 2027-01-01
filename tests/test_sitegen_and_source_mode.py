@@ -7,6 +7,7 @@ build manifest.
 """
 import hashlib
 import json
+import re
 
 import pytest
 
@@ -168,3 +169,108 @@ def test_build_manifest_falls_back_to_event_provenance():
     manifest = build_manifest(status_payload=stripped, files={})
     assert manifest["source_mode"] == "synthetic"
     assert manifest["fixture"]["fixture_sha256"] == payload["fixture"]["fixture_sha256"]
+
+
+def test_scan_report_ui_components_are_wired_to_payload():
+    """The telescope scan-report sections exist, bind to status.json fields,
+    and degrade safely when the payload cannot be loaded."""
+    homepage = render_homepage()
+    payload = _payload()
+
+    # Verdict hero + report summary components.
+    for component in (
+        'id="scan-report"',
+        "Telescope scan report",
+        'id="report-verdict"',
+        'id="report-verdict-detail"',
+        'id="verification-level"',
+        'id="snr-local"',
+        'id="stages-done"',
+        'id="report-heading"',
+        'id="report-summary"',
+        'id="event-id-short"',
+        'id="signature-state"',
+    ):
+        assert component in homepage, component
+    # JS derives the verdict/report from payload fields, not hard-coded text.
+    assert "data.candidate_detected" in homepage
+    assert "data.vetoed" in homepage
+    assert "report.title" in homepage
+    assert "report.summary" in homepage
+    assert "event.verification_level" in homepage
+    assert "stats.snr_local" in homepage
+    assert "data.signature_valid" in homepage
+    assert payload["report"]["title"] == "OAR candidate 91b70bfced94 (N1)"
+    assert payload["candidate_detected"] is True
+
+    # "What was scanned" observation facts bind to the signed event.
+    for component in (
+        "What was scanned",
+        'id="fact-instrument"',
+        'id="fact-mode"',
+        'id="fact-coords"',
+        'id="fact-coords-detail"',
+        'id="fact-time"',
+        'id="fact-epoch"',
+        'id="fact-survey"',
+        'id="fact-product"',
+        'id="fact-detector"',
+    ):
+        assert component in homepage, component
+    assert "event.instrument" in homepage
+    assert "event.sky_coords" in homepage
+    assert "event.timestamp_utc" in homepage
+    assert "event.epoch_mjd" in homepage
+    assert "event.mast_product_id" in homepage
+    assert "event.detector_id" in homepage
+
+    # Pipeline timeline + evidence checks render executed/skipped and PASS/FAIL.
+    assert "How the scan was processed" in homepage
+    assert 'id="stage-list"' in homepage
+    assert "data.stages" in homepage
+    assert "stage.executed" in homepage
+    assert "stage.elapsed_proxy_ms" in homepage
+    assert 'id="check-list"' in homepage
+    assert "event.artifact_checks" in homepage
+    assert "check.decision" in homepage
+    assert "check.measured_value" in homepage
+    assert len(payload["stages"]) == 8
+    assert len(payload["event"]["artifact_checks"]) == 2
+
+    # Detection-statistics components, including q/p bars and caveats.
+    for component in (
+        "Detection statistics",
+        'id="candidate-probability"',
+        'id="fdr-q"',
+        'id="fdr-bar"',
+        'id="conformal-p"',
+        'id="conformal-bar"',
+        'id="drift-score"',
+        'id="bayes-factor"',
+        'id="candidate-state"',
+        "not object probability",
+        "Probability caveat",
+    ):
+        assert component in homepage, component
+    assert "stats.global_fdr_q" in homepage
+    assert "stats.conformal_p_value" in homepage
+    assert "stats.drift_score" in homepage
+    assert "stats.bayes_factor_vs_null" in homepage
+    assert "stats.object_probability" in homepage
+    assert "stats.calibration_status" in homepage
+
+    # Every element the inline script writes to must exist in the markup,
+    # and rendering stays textContent/createElement-only (no innerHTML).
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "createElement" in homepage
+    assert "replaceChildren" in homepage
+    assert "innerHTML" not in homepage
+
+    # Unavailable fallback resets the scan-report sections, not just metrics.
+    assert "STATUS UNAVAILABLE" in homepage
+    assert "byId('report-verdict').textContent = 'UNAVAILABLE'" in homepage
+    assert "byId('report-summary').textContent = 'Synthetic status is temporarily unavailable.'" in homepage
+    assert "byId('stage-list').textContent = 'Status payload unavailable.'" in homepage
+    assert "byId('check-list').textContent = 'Status payload unavailable.'" in homepage
