@@ -372,3 +372,100 @@ def test_build_site_publishes_annotated_images_and_payload(tmp_path):
     homepage = (out / "index.html").read_text(encoding="utf-8")
     assert "telescope-analysis" in homepage
     assert "data.telescope_images" in homepage
+
+
+def test_solar_system_scans_are_sequential_and_labelled():
+    """Each analysed zone is reported as "<zone> scan + NNN", numbered
+    sequentially in heliocentric order starting at 001."""
+    from pathlib import Path
+
+    from oar.solar_system import SOLAR_SYSTEM_ZONES, build_solar_system_scans, scan_label
+
+    assert scan_label("Mercury zone", 1) == "Mercury zone scan + 001"
+    assert scan_label("Neptune zone", 9) == "Neptune zone scan + 009"
+
+    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "solar-system"
+    entries, asset_bytes = build_solar_system_scans(assets_dir)
+    assert len(entries) == len(SOLAR_SYSTEM_ZONES) == 9
+    assert [e["scan_number"] for e in entries] == list(range(1, 10))
+    assert [e["zone_name"] for e in entries] == [z["zone_name"] for z in SOLAR_SYSTEM_ZONES]
+    assert entries[0]["scan_label"] == "Mercury zone scan + 001"
+    assert entries[2]["scan_label"] == "Earth-Moon zone scan + 003"
+    assert entries[-1]["scan_label"] == "Neptune zone scan + 009"
+    for entry in entries:
+        assert entry["scan_label"] == f'{entry["zone_name"]} scan + {entry["scan_number"]:03d}'
+        assert entry["metrics"][0] == {"label": "Scan report", "value": entry["scan_label"]}
+        assert entry["annotated_url"] in asset_bytes
+
+
+def test_solar_system_scan_analysis_runs_on_real_spacecraft_pixels():
+    """Zone measurements are derived from the actual bundled spacecraft
+    image pixels (hash, threshold rule, in-bounds peak, annotated copy)."""
+    import io
+    from pathlib import Path
+
+    from PIL import Image
+
+    from oar.solar_system import build_solar_system_scans
+
+    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "solar-system"
+    entries, asset_bytes = build_solar_system_scans(assets_dir)
+    assert len(entries) == 9
+    for entry in entries:
+        source = assets_dir / Path(entry["image_url"]).name
+        assert entry["file_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+        image = Image.open(source)
+        assert entry["width_px"] == image.width
+        assert entry["height_px"] == image.height
+        assert entry["detection_threshold_dn"] == pytest.approx(
+            entry["background_median_dn"] + 5 * entry["background_mad_sigma_dn"], abs=0.01)
+        assert 0 <= entry["peak_position_px"]["x"] < image.width
+        assert 0 <= entry["peak_position_px"]["y"] < image.height
+        assert entry["source_url"].startswith("https://images.nasa.gov/details/")
+        annotated = asset_bytes[entry["annotated_url"]]
+        rendered = Image.open(io.BytesIO(annotated))
+        assert rendered.size == image.size
+        assert annotated != source.read_bytes()
+
+
+def test_homepage_shows_sequential_solar_system_zone_scans():
+    homepage = render_homepage()
+    for component in (
+        'id="solar-system-scans"',
+        'id="solar-system-title"',
+        "Mercury zone scan + 001",
+        "Neptune zone scan + 009",
+        "data.solar_system_scans",
+        "entry.scan_label",
+        "entry.scan_number",
+        "byId('solar-system-scans').textContent = 'Solar System zone scans unavailable.'",
+    ):
+        assert component in homepage, component
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage
+
+
+def test_build_site_publishes_solar_system_scans(tmp_path):
+    from pathlib import Path
+
+    from oar.build_site import main as build_site_main
+
+    out = tmp_path / "site"
+    build_site_main([str(out), "--source-commit", "testsha"])
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    scans = status["solar_system_scans"]
+    assert [e["scan_number"] for e in scans] == list(range(1, 10))
+    assert scans[0]["scan_label"] == "Mercury zone scan + 001"
+    assert scans[-1]["scan_label"] == "Neptune zone scan + 009"
+    for entry in scans:
+        assert (out / entry["image_url"]).is_file(), entry["image_url"]
+        assert (out / entry["annotated_url"]).is_file(), entry["annotated_url"]
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    for entry in scans:
+        assert entry["annotated_url"] in manifest["files"]
+        assert entry["image_url"] in manifest["files"]
+    homepage = (out / "index.html").read_text(encoding="utf-8")
+    assert "solar-system-scans" in homepage
+    assert "Mercury zone scan + 001" in homepage

@@ -8,7 +8,8 @@ from .pipeline import OARPipeline
 from .synthetic import generate_synthetic_observation
 
 
-def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | None = None) -> dict:
+def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | None = None,
+                         solar_system_scans: list[dict] | None = None) -> dict:
     """Run the seeded synthetic fixture and return the public status payload.
 
     The payload is explicitly ``synthetic`` at the top level (mirroring the
@@ -19,7 +20,9 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
     ``telescope_images`` carries the pixel-level analysis of real telescope
     imagery (see ``oar.image_analysis``); ``build_site`` supplies it so the
     homepage can show the actual images next to their measured results.
-    When omitted, the key is absent and the homepage degrades gracefully.
+    ``solar_system_scans`` carries the sequential Solar System zone scans
+    (see ``oar.solar_system``), each labelled ``"<zone> scan + NNN"``.
+    When omitted, the keys are absent and the homepage degrades gracefully.
     """
     obs = generate_synthetic_observation(seed=seed)
     result = OARPipeline(random_seed=seed).run(obs)
@@ -41,6 +44,8 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
     }
     if telescope_images is not None:
         payload["telescope_images"] = telescope_images
+    if solar_system_scans is not None:
+        payload["solar_system_scans"] = solar_system_scans
     return payload
 
 
