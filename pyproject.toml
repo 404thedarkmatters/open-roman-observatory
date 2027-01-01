@@ -13,8 +13,8 @@ authors = [{ name = "Open Roman Observatory contributors" }]
 dependencies = ["numpy>=1.26", "pydantic>=2.7,<3"]
 
 [project.optional-dependencies]
-test = ["pytest>=8.0", "Markdown>=3.7"]
-site = ["Markdown>=3.7"]
+test = ["pytest>=8.0", "Markdown>=3.7", "Pillow>=10"]
+site = ["Markdown>=3.7", "Pillow>=10"]
 fits = ["astropy>=6.0", "fsspec>=2024.2"]
 asdf = ["asdf>=3.0", "fsspec>=2024.2"]
 

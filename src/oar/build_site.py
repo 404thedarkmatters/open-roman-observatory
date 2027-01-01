@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .cli import build_status_payload
+from .image_analysis import build_telescope_image_analysis
 from .sitegen import write_site
 
 ASTRONOMY_ASSETS = (
@@ -67,13 +68,23 @@ def main(argv: list[str] | None = None) -> None:
         readme_path = Path.cwd() / "README.md"
     readme_text = readme_path.read_text(encoding="utf-8")
 
-    payload = build_status_payload(seed=args.seed)
+    # Run the pixel-level analysis over the real telescope images and the
+    # synthetic detector plane; annotated copies are published alongside the
+    # originals so results can be verified against the images themselves.
+    try:
+        telescope_images, analysis_assets = build_telescope_image_analysis(
+            repo_root / "assets" / "astronomy", seed=args.seed)
+    except ImportError:
+        telescope_images, analysis_assets = None, {}
+    payload = build_status_payload(seed=args.seed, telescope_images=telescope_images)
     generated_at = payload.get("generated_at") or datetime.now(timezone.utc).isoformat()
+    assets = _load_assets(repo_root)
+    assets.update(analysis_assets)
     manifest = write_site(
         Path(args.output_dir),
         status_payload=payload,
         readme_text=readme_text,
-        assets=_load_assets(repo_root),
+        assets=assets,
         source_commit=args.source_commit or _git_commit_sha(),
         generated_at=generated_at,
     )
