@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .cli import build_status_payload
 from .image_analysis import build_telescope_image_analysis
+from .solar_system import SOLAR_SYSTEM_ZONES, build_solar_system_scans
 from .sitegen import write_site
 
 ASTRONOMY_ASSETS = (
@@ -25,6 +26,8 @@ ASTRONOMY_ASSETS = (
     "cartwheel-galaxy-nasa.webp",
     "stephans-quintet-nasa.jpg",
 )
+
+SOLAR_SYSTEM_ASSETS = tuple(spec["file_name"] for spec in SOLAR_SYSTEM_ZONES)
 
 
 def _git_commit_sha() -> str:
@@ -48,6 +51,10 @@ def _load_assets(repo_root: Path) -> dict[str, bytes]:
         path = repo_root / "assets" / "astronomy" / name
         if path.is_file():
             assets[f"assets/astronomy/{name}"] = path.read_bytes()
+    for name in SOLAR_SYSTEM_ASSETS:
+        path = repo_root / "assets" / "solar-system" / name
+        if path.is_file():
+            assets[f"assets/solar-system/{name}"] = path.read_bytes()
     return assets
 
 
@@ -76,10 +83,19 @@ def main(argv: list[str] | None = None) -> None:
             repo_root / "assets" / "astronomy", seed=args.seed)
     except ImportError:
         telescope_images, analysis_assets = None, {}
-    payload = build_status_payload(seed=args.seed, telescope_images=telescope_images)
+    # Sequential Solar System zone scans (Mercury zone scan + 001 ...),
+    # analysed from the real spacecraft photographs in assets/solar-system/.
+    try:
+        solar_system_scans, solar_assets = build_solar_system_scans(
+            repo_root / "assets" / "solar-system")
+    except ImportError:
+        solar_system_scans, solar_assets = None, {}
+    payload = build_status_payload(seed=args.seed, telescope_images=telescope_images,
+                                   solar_system_scans=solar_system_scans)
     generated_at = payload.get("generated_at") or datetime.now(timezone.utc).isoformat()
     assets = _load_assets(repo_root)
     assets.update(analysis_assets)
+    assets.update(solar_assets)
     manifest = write_site(
         Path(args.output_dir),
         status_payload=payload,

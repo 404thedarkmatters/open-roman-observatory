@@ -235,13 +235,14 @@ nav a:hover{border-color:var(--accent)}
 .origin-tag{display:inline-block;border-radius:999px;padding:.15rem .65rem;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
 .origin-tag.real{color:#0b1020;background:var(--ok)}
 .origin-tag.fixture{color:var(--warn);border:1px solid #6b572b}
+.scan-label{color:#0b1020;background:var(--accent);font-size:.8rem}
 details summary{color:var(--accent);cursor:pointer}
 pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0a1222;padding:1rem;border-radius:10px;font-size:.85rem}
 .foot{color:var(--muted);font-size:.82rem;text-align:center;margin-top:1.6rem}
 @media(max-width:560px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict-card strong{font-size:1.05rem}.object-card img{height:210px}.timeline{padding-left:1.1rem}.timeline li::before{left:-1.62rem}}
 </style></head><body><main>
 <header class="topbar"><div class="brand">OAR<span>-24/7</span> · Open Roman Observatory</div>
-<nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
+<nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#solar-system-title">Solar System scans</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
 <p class="notice" role="note"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, does not poll MAST, and reports no validated detection.</p>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
@@ -306,6 +307,10 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <section class="card" aria-labelledby="analysis-title"><span class="badge">Telescope image analysis</span><h2 id="analysis-title">Images analysed — view the pixels behind the results</h2>
 <p class="section-intro">The analysis above ran on synthetic detector data. This section runs the same style of measurement directly on real telescope images: the original is shown next to an annotated copy marking the brightest pixel (red) and brightest regions (cyan), with the measured values listed underneath so you can verify every number against the image itself. The last entry is the synthetic detector-1 plane the pipeline actually screened (red box = candidate pixel).</p>
 <div class="analysis-grid" id="telescope-analysis"><p>Loading telescope image analysis…</p></div></section>
+
+<section class="card" aria-labelledby="solar-system-title"><span class="badge">Solar System zone scans</span><h2 id="solar-system-title">Solar System scans — each zone reported in sequence</h2>
+<p class="section-intro">Scanning outward from the Sun, every analysed zone is reported with a sequential number: <strong>Mercury zone scan + 001</strong>, Venus zone scan + 002, Earth-Moon zone scan + 003, Mars zone scan + 004, Asteroid Belt zone scan + 005, Jupiter zone scan + 006, Saturn zone scan + 007, Uranus zone scan + 008, Neptune zone scan + 009. Each entry shows the real spacecraft photograph next to its annotated copy (red = brightest pixel, cyan = brightest regions) with the pixel measurements listed underneath, so every result can be checked against the image itself. These are diagnostic measurements on published NASA press images, not calibrated science photometry.</p>
+<div class="analysis-grid" id="solar-system-scans"><p>Loading Solar System zone scans…</p></div></section>
 
 <section class="card"><span class="badge">Synthetic data only</span><h2>Raw status payload</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections. The full signed payload behind the report above:</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section>
 <p class="foot">OAR-24/7 prototype · Static synthetic snapshot refreshed by the Pages workflow · <a href="docs/">Documentation</a></p>
@@ -463,6 +468,62 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   } else {
     analysisGrid.textContent = 'No telescope image analysis supplied in this payload.';
   }
+  // Solar System sequential zone scans: "<zone> scan + 001" in heliocentric order
+  const solarScans = Array.isArray(data.solar_system_scans) ? data.solar_system_scans : [];
+  const solarGrid = byId('solar-system-scans');
+  if (solarScans.length) {
+    const ordered = [...solarScans].sort((a, b) => (a.scan_number || 0) - (b.scan_number || 0));
+    solarGrid.replaceChildren(...ordered.map(entry => {
+      const card = document.createElement('article'); card.className = 'analysis-card';
+      const head = document.createElement('div'); head.className = 'analysis-head';
+      const label = document.createElement('span'); label.className = 'origin-tag real scan-label';
+      label.textContent = entry.scan_label || `${entry.zone_name || 'Zone'} scan + ${String(entry.scan_number || 0).padStart(3, '0')}`;
+      const title = document.createElement('h3'); title.textContent = entry.title || entry.zone_name || 'Solar System zone';
+      const sub = document.createElement('p');
+      sub.textContent = `${entry.zone_name || ''} · ${entry.telescope || ''} · ${entry.instrument || ''} · ${entry.credit || ''}`;
+      head.append(label, title, sub);
+      const views = document.createElement('div'); views.className = 'analysis-views';
+      const makeView = (src, caption) => {
+        const figure = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = src; img.alt = caption; img.loading = 'lazy'; img.decoding = 'async';
+        const cap = document.createElement('figcaption');
+        const strong = document.createElement('strong'); strong.textContent = caption;
+        cap.append(strong);
+        figure.append(img, cap);
+        return figure;
+      };
+      if (entry.image_url && entry.image_url !== entry.annotated_url) {
+        views.append(makeView(entry.image_url, 'Original spacecraft image'));
+      }
+      views.append(makeView(entry.annotated_url, 'Annotated: red = brightest pixel · cyan = brightest regions'));
+      const metrics = document.createElement('ul'); metrics.className = 'metric-list';
+      const metricItems = (Array.isArray(entry.metrics) ? entry.metrics : []).map(metric => {
+        const item = document.createElement('li');
+        const mLabel = document.createElement('span'); mLabel.textContent = metric.label || '';
+        const mValue = document.createElement('strong'); mValue.textContent = metric.value || '';
+        item.append(mLabel, mValue);
+        return item;
+      });
+      metrics.replaceChildren(...metricItems);
+      const foot = document.createElement('p'); foot.className = 'analysis-foot';
+      foot.textContent = `Method: ${entry.method || '—'} ${entry.limitations || ''}`;
+      if (entry.file_sha256) {
+        const sha = document.createElement('code'); sha.textContent = ` SHA-256 ${entry.file_sha256}`;
+        foot.append(sha);
+      }
+      if (entry.source_url) {
+        const link = document.createElement('a');
+        link.href = entry.source_url; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = 'NASA image source';
+        foot.append(document.createTextNode(' · '), link);
+      }
+      card.append(head, views, metrics, foot);
+      return card;
+    }));
+  } else {
+    solarGrid.textContent = 'No Solar System zone scans supplied in this payload.';
+  }
   statusEl.textContent = JSON.stringify(data, null, 2);
 }).catch(() => {
   byId('page-state').textContent = 'STATUS UNAVAILABLE';
@@ -489,6 +550,7 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('candidate-state').textContent = 'Unavailable';
   byId('candidate-detail').textContent = 'No current payload';
   byId('telescope-analysis').textContent = 'Telescope image analysis unavailable.';
+  byId('solar-system-scans').textContent = 'Solar System zone scans unavailable.';
   byId('signature-state').textContent = 'unknown';
   statusEl.textContent = 'Synthetic status is temporarily unavailable.';
 });
@@ -506,6 +568,9 @@ _check("Synthetic demonstration" in HOMEPAGE_HTML, "homepage must label syntheti
 _check("Scan report" in HOMEPAGE_HTML, "homepage must show the telescope scan report")
 _check("data.telescope_images" in HOMEPAGE_HTML, "homepage must render telescope image analysis from the payload")
 _check("telescope-analysis" in HOMEPAGE_HTML, "homepage must include the telescope image viewer")
+_check("data.solar_system_scans" in HOMEPAGE_HTML, "homepage must render Solar System zone scans from the payload")
+_check("solar-system-scans" in HOMEPAGE_HTML, "homepage must include the Solar System scan viewer")
+_check("scan + 001" in HOMEPAGE_HTML, "homepage must show the sequential zone scan numbering")
 
 def _escape_html(text: str) -> str:
     """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""
