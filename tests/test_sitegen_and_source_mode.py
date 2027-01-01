@@ -274,3 +274,101 @@ def test_scan_report_ui_components_are_wired_to_payload():
     assert "byId('report-summary').textContent = 'Synthetic status is temporarily unavailable.'" in homepage
     assert "byId('stage-list').textContent = 'Status payload unavailable.'" in homepage
     assert "byId('check-list').textContent = 'Status payload unavailable.'" in homepage
+
+
+def test_telescope_image_analysis_runs_on_real_image_pixels():
+    """The image stage measures the actual bundled telescope-image pixels
+    (not fixture numbers) and produces annotated copies to view them with."""
+    import io
+    from pathlib import Path
+
+    from PIL import Image
+
+    from oar.image_analysis import build_telescope_image_analysis
+
+    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "astronomy"
+    entries, asset_bytes = build_telescope_image_analysis(assets_dir)
+    real = [e for e in entries if e["kind"] == "real_telescope_image"]
+    assert len(real) == 3
+    for entry in real:
+        source = assets_dir / Path(entry["image_url"]).name
+        assert entry["file_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+        image = Image.open(source)
+        assert entry["width_px"] == image.width
+        assert entry["height_px"] == image.height
+        # Measurements are derived from the pixels: threshold follows the
+        # median + 5*MAD-sigma rule and the peak sits inside the image.
+        assert entry["detection_threshold_dn"] == pytest.approx(
+            entry["background_median_dn"] + 5 * entry["background_mad_sigma_dn"], abs=0.01)
+        assert 0 <= entry["peak_position_px"]["x"] < image.width
+        assert 0 <= entry["peak_position_px"]["y"] < image.height
+        assert 0 < entry["bright_pixel_fraction"] < 1
+        assert len(entry["brightest_regions"]) == 3
+        assert entry["metrics"]
+        # Annotated copy exists, decodes as an image of the same size, and
+        # differs from the original (the markers were actually drawn).
+        annotated = asset_bytes[entry["annotated_url"]]
+        rendered = Image.open(io.BytesIO(annotated))
+        assert rendered.size == image.size
+        assert annotated != source.read_bytes()
+
+
+def test_telescope_image_analysis_includes_screened_detector_plane():
+    from pathlib import Path
+
+    from oar.image_analysis import build_telescope_image_analysis
+
+    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "astronomy"
+    entries, asset_bytes = build_telescope_image_analysis(assets_dir, seed=2407)
+    planes = [e for e in entries if e["kind"] == "synthetic_detector_plane"]
+    assert len(planes) == 1
+    plane = planes[0]
+    assert plane["data_origin"] == "synthetic_fixture"
+    assert plane["candidate_pixel_px"] == {"x": 16, "y": 16}
+    # The annotated plane reports the same local SNR the pipeline triage uses.
+    payload = _payload()
+    assert plane["candidate_snr_local"] == pytest.approx(
+        payload["event"]["statistical_guarantees"]["snr_local"], abs=0.01)
+    assert asset_bytes[plane["annotated_url"]].startswith(b"\x89PNG")
+
+
+def test_homepage_shows_telescope_images_with_analysis_results():
+    homepage = render_homepage()
+    for component in (
+        'id="telescope-analysis"',
+        "Images analysed",
+        "data.telescope_images",
+        "entry.annotated_url",
+        "entry.metrics",
+        "Real telescope image",
+        "brightest pixel",
+        "byId('telescope-analysis').textContent = 'Telescope image analysis unavailable.'",
+    ):
+        assert component in homepage, component
+    # Viewer targets must exist in markup and rendering stays innerHTML-free.
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage
+
+
+def test_build_site_publishes_annotated_images_and_payload(tmp_path):
+    from pathlib import Path
+
+    from oar.build_site import main as build_site_main
+
+    out = tmp_path / "site"
+    build_site_main([str(out), "--source-commit", "testsha"])
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    images = status["telescope_images"]
+    assert [e["kind"] for e in images].count("real_telescope_image") == 3
+    for entry in images:
+        assert (out / entry["annotated_url"]).is_file(), entry["annotated_url"]
+        if entry["kind"] == "real_telescope_image":
+            assert (out / entry["image_url"]).is_file()
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    for entry in images:
+        assert entry["annotated_url"] in manifest["files"]
+    homepage = (out / "index.html").read_text(encoding="utf-8")
+    assert "telescope-analysis" in homepage
+    assert "data.telescope_images" in homepage

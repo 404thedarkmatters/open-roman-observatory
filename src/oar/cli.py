@@ -8,18 +8,23 @@ from .pipeline import OARPipeline
 from .synthetic import generate_synthetic_observation
 
 
-def build_status_payload(seed: int = 2407) -> dict:
+def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | None = None) -> dict:
     """Run the seeded synthetic fixture and return the public status payload.
 
     The payload is explicitly ``synthetic`` at the top level (mirroring the
     signed event contract) so consumers never have to infer provenance from
     product IDs or URIs. ``generated_at`` is the snapshot time; the event's
     own ``timestamp_utc``/``epoch_mjd`` remain inside ``event``.
+
+    ``telescope_images`` carries the pixel-level analysis of real telescope
+    imagery (see ``oar.image_analysis``); ``build_site`` supplies it so the
+    homepage can show the actual images next to their measured results.
+    When omitted, the key is absent and the homepage degrades gracefully.
     """
     obs = generate_synthetic_observation(seed=seed)
     result = OARPipeline(random_seed=seed).run(obs)
     provenance = result.event.fixture_provenance
-    return {
+    payload = {
         "source_mode": result.source_mode,
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "fixture": {
@@ -34,6 +39,9 @@ def build_status_payload(seed: int = 2407) -> dict:
         "stages": [s.__dict__ for s in result.stages],
         "report": result.report,
     }
+    if telescope_images is not None:
+        payload["telescope_images"] = telescope_images
+    return payload
 
 
 def main() -> None:
