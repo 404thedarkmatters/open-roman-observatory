@@ -1,0 +1,86 @@
+"""Build the static Pages site (``oar-build-site``).
+
+Replaces the inline shell/Python previously embedded in the publish
+workflow. Generates the synthetic status payload, renders the homepage and
+docs, copies the astronomy reference images, and writes a provenance
+manifest with per-file SHA-256 checksums.
+
+Usage:
+    oar-build-site [OUTPUT_DIR] [--source-commit SHA]
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .cli import build_status_payload
+from .sitegen import write_site
+
+ASTRONOMY_ASSETS = (
+    "pillars-of-creation-nasa.jpg",
+    "cartwheel-galaxy-nasa.webp",
+    "stephans-quintet-nasa.jpg",
+)
+
+
+def _git_commit_sha() -> str:
+    env_sha = os.environ.get("GITHUB_SHA", "").strip()
+    if env_sha:
+        return env_sha
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+        sha = result.stdout.strip()
+        return sha if result.returncode == 0 and sha else "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def _load_assets(repo_root: Path) -> dict[str, bytes]:
+    assets: dict[str, bytes] = {}
+    for name in ASTRONOMY_ASSETS:
+        path = repo_root / "assets" / "astronomy" / name
+        if path.is_file():
+            assets[f"assets/astronomy/{name}"] = path.read_bytes()
+    return assets
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output_dir", nargs="?", default="site",
+                        help="Directory to write the static site into (default: site)")
+    parser.add_argument("--source-commit", default=None,
+                        help="Source commit SHA for the manifest (default: GITHUB_SHA or git rev-parse HEAD)")
+    parser.add_argument("--seed", type=int, default=2407,
+                        help="Synthetic fixture seed (default: 2407)")
+    args = parser.parse_args(argv)
+
+    repo_root = Path(__file__).resolve().parents[2]
+    # In editable installs parents[2] is the repo root; fall back to cwd README.
+    readme_path = repo_root / "README.md"
+    if not readme_path.is_file():
+        readme_path = Path.cwd() / "README.md"
+    readme_text = readme_path.read_text(encoding="utf-8")
+
+    payload = build_status_payload(seed=args.seed)
+    generated_at = payload.get("generated_at") or datetime.now(timezone.utc).isoformat()
+    manifest = write_site(
+        Path(args.output_dir),
+        status_payload=payload,
+        readme_text=readme_text,
+        assets=_load_assets(repo_root),
+        source_commit=args.source_commit or _git_commit_sha(),
+        generated_at=generated_at,
+    )
+    print(f"Wrote site to {args.output_dir} "
+          f"(source_mode={manifest['source_mode']}, "
+          f"fixture_sha256={manifest['fixture']['fixture_sha256']})")
+
+
+if __name__ == "__main__":
+    main()

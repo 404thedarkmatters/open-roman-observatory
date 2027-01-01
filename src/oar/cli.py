@@ -1,19 +1,43 @@
 """Local synthetic demonstration entry point."""
 from __future__ import annotations
+
+from datetime import datetime, timezone
 import json
+
 from .pipeline import OARPipeline
 from .synthetic import generate_synthetic_observation
 
 
+def build_status_payload(seed: int = 2407) -> dict:
+    """Run the seeded synthetic fixture and return the public status payload.
+
+    The payload is explicitly ``synthetic`` at the top level (mirroring the
+    signed event contract) so consumers never have to infer provenance from
+    product IDs or URIs. ``generated_at`` is the snapshot time; the event's
+    own ``timestamp_utc``/``epoch_mjd`` remain inside ``event``.
+    """
+    obs = generate_synthetic_observation(seed=seed)
+    result = OARPipeline(random_seed=seed).run(obs)
+    provenance = result.event.fixture_provenance
+    return {
+        "source_mode": result.source_mode,
+        "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "fixture": {
+            "generator_version": provenance.generator_version if provenance else None,
+            "seed": provenance.seed if provenance else None,
+            "fixture_sha256": provenance.fixture_sha256 if provenance else None,
+        },
+        "event": result.event.model_dump(mode="json"),
+        "signature_valid": result.event.verify_signature(),
+        "candidate_detected": result.candidate_detected,
+        "vetoed": result.vetoed,
+        "stages": [s.__dict__ for s in result.stages],
+        "report": result.report,
+    }
+
+
 def main() -> None:
-    obs = generate_synthetic_observation(seed=2407)
-    result = OARPipeline(random_seed=2407).run(obs)
-    print(json.dumps({"event": result.event.model_dump(mode="json"),
-                      "signature_valid": result.event.verify_signature(),
-                      "candidate_detected": result.candidate_detected,
-                      "vetoed": result.vetoed,
-                      "stages": [s.__dict__ for s in result.stages],
-                      "report": result.report}, indent=2, sort_keys=True))
+    print(json.dumps(build_status_payload(), indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

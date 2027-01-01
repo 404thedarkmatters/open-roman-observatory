@@ -8,6 +8,11 @@ import hmac
 import numpy as np
 
 
+# Bump when the fixture generation algorithm changes in a way that alters
+# generated values. Recorded in every synthetic event's fixture provenance.
+FIXTURE_GENERATOR_VERSION = "oar-synthetic-fixture-v1"
+
+
 @dataclass(frozen=True)
 class SyntheticObservation:
     seed: int
@@ -25,6 +30,26 @@ class SyntheticObservation:
     drift_score: float
     blind_seal_sha256: str
     _blind_truth: bool = field(repr=False, compare=False)
+
+    def fixture_sha256(self) -> str:
+        """SHA-256 over the generated arrays (not the blind truth).
+
+        Deterministic for a given seed/options, so tests and published
+        status snapshots can identify exactly which fixture was screened
+        without exposing the blind-injection truth.
+        """
+        digest = hashlib.sha256()
+        digest.update(FIXTURE_GENERATOR_VERSION.encode("utf-8"))
+        digest.update(f"|seed={self.seed}|epoch={self.epoch_mjd:.8f}".encode("utf-8"))
+        digest.update(f"|blind_seal={self.blind_seal_sha256}".encode("utf-8"))
+        for name in ("data", "var", "dq", "detector_ids", "wavelengths_um",
+                     "spectrum", "cgi_separation_arcsec", "cgi_contrast_limit",
+                     "cgi_speckles"):
+            array = np.ascontiguousarray(getattr(self, name))
+            digest.update(f"|{name}:{array.dtype}:{array.shape}:".encode("utf-8"))
+            digest.update(array.tobytes())
+        digest.update(f"|drift={self.drift_score:.17g}".encode("utf-8"))
+        return digest.hexdigest()
 
     def open_blind_audit(self) -> dict[str, object]:
         """Reveal injection truth for post-run scoring only."""

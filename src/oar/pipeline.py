@@ -15,10 +15,10 @@ import numpy as np
 
 from .contracts import (
     ArtifactCheck, ArtifactDecision, BlindInjectionAudit, EventContract,
-    Instrument, Mode, Reproducibility, SkyCoordinates, StatisticalGuarantees,
-    VerificationLevel, deterministic_event_id,
+    FixtureProvenance, Instrument, Mode, Reproducibility, SkyCoordinates,
+    SourceMode, StatisticalGuarantees, VerificationLevel, deterministic_event_id,
 )
-from .synthetic import SyntheticObservation
+from .synthetic import FIXTURE_GENERATOR_VERSION, SyntheticObservation
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,11 @@ class PipelineResult:
     candidate_detected: bool
     vetoed: bool
     report: dict[str, Any]
+
+    @property
+    def source_mode(self) -> str:
+        """Explicit provenance class (never inferred from ID/URI substrings)."""
+        return self.event.source_mode.value
 
 
 class MastSentinel:
@@ -266,6 +271,12 @@ class OARPipeline:
             event_id=deterministic_event_id(ra_deg, dec_deg, obs.epoch_mjd),
             timestamp_utc=datetime.now(timezone.utc), epoch_mjd=obs.epoch_mjd,
             mast_product_id=product_id, survey_id=survey_id, instrument=instrument,
+            source_mode=SourceMode.synthetic,
+            fixture_provenance=FixtureProvenance(
+                generator_version=FIXTURE_GENERATOR_VERSION,
+                seed=obs.seed,
+                fixture_sha256=obs.fixture_sha256(),
+            ),
             mode=mode, detector_id=detector_id, sky_coords=coord,
             statistical_guarantees=StatisticalGuarantees(
                 calibration_status="calibrated" if self.calibration_id is not None else "uncalibrated",

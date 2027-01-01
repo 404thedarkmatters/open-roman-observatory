@@ -1,0 +1,429 @@
+"""Static site generation for the OAR-24/7 Pages deployment.
+
+Moved out of the GitHub Actions workflow (where it was inline shell/Python)
+so homepage/docs rendering is importable and unit-tested: expected routes,
+JSON handling, fallback behaviour, HTML escaping, and synthetic labelling.
+
+The generated site is a static snapshot of the deterministic synthetic
+fixture. It does not poll MAST or publish live telemetry.
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+
+
+def render_docs_page(readme_text: str) -> str:
+    """Render README Markdown to a standalone HTML document.
+
+    Raises RuntimeError with an install hint if the ``markdown`` package is
+    unavailable (it is a Pages-build dependency, not a runtime dependency).
+    """
+    try:
+        import markdown
+    except ImportError as exc:  # pragma: no cover - exercised via message only
+        raise RuntimeError(
+            "The 'markdown' package is required to render docs; "
+            "install it with: python -m pip install 'Markdown>=3.7'"
+        ) from exc
+    body = markdown.markdown(
+        readme_text, extensions=["fenced_code", "tables", "toc"]
+    )
+    return (
+        "<!doctype html>\n"
+        '<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "<title>OAR-24/7 documentation</title><style>\n"
+        + _DOCS_CSS
+        + "\n</style></head><body>"
+        + '<header><a href="../">\u2190 OAR-24/7 status interface</a></header>'
+        + "<main>"
+        + body
+        + "</main></body></html>"
+    )
+
+
+def build_manifest(
+    *,
+    source_commit: str = "unknown",
+    generated_at: str = "unknown",
+    status_payload: dict[str, Any] | None = None,
+    files: dict[str, bytes] | None = None,
+) -> dict[str, Any]:
+    """Machine-readable build provenance for the published Pages artifact."""
+    fixture = (status_payload or {}).get("fixture") or {}
+    event = (status_payload or {}).get("event") or {}
+    provenance = event.get("fixture_provenance") or {}
+    checksums = {
+        name: hashlib.sha256(content).hexdigest()
+        for name, content in sorted((files or {}).items())
+    }
+    return {
+        "generator": "oar.sitegen",
+        "package_version": __version__,
+        "source_commit": source_commit,
+        "generated_at": generated_at,
+        "source_mode": (status_payload or {}).get("source_mode")
+        or event.get("source_mode")
+        or "unknown",
+        "fixture": {
+            "generator_version": fixture.get("generator_version")
+            or provenance.get("generator_version"),
+            "seed": fixture.get("seed", provenance.get("seed")),
+            "fixture_sha256": fixture.get("fixture_sha256")
+            or provenance.get("fixture_sha256"),
+        },
+        "schema_version": event.get("schema_version"),
+        "files": checksums,
+    }
+
+
+def write_site(
+    output_dir: Path,
+    *,
+    status_payload: dict[str, Any],
+    readme_text: str,
+    assets: dict[str, bytes] | None = None,
+    source_commit: str = "unknown",
+    generated_at: str = "unknown",
+) -> dict[str, Any]:
+    """Write ``index.html``, ``docs/index.html``, ``status.json`` and
+    ``manifest.json`` (plus any ``assets``) under ``output_dir``.
+
+    Returns the build manifest. ``assets`` maps site-relative paths such as
+    ``assets/astronomy/pillars-of-creation-nasa.jpg`` to file bytes.
+    """
+    site = Path(output_dir)
+    (site / "docs").mkdir(parents=True, exist_ok=True)
+    written: dict[str, bytes] = {}
+
+    def _write(relative: str, content: bytes) -> None:
+        target = site / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+        written[relative] = content
+
+    for relative, content in (assets or {}).items():
+        _write(relative, content)
+    _write("status.json", (json.dumps(status_payload, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    _write("docs/index.html", render_docs_page(readme_text).encode("utf-8"))
+    _write("index.html", render_homepage().encode("utf-8"))
+    manifest = build_manifest(
+        source_commit=source_commit,
+        generated_at=generated_at,
+        status_payload=status_payload,
+        files=written,
+    )
+    _write("manifest.json", (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    return manifest
+
+
+def render_homepage() -> str:
+    """Return the static homepage HTML (status data is fetched at runtime)."""
+    return HOMEPAGE_HTML
+
+
+_DOCS_CSS = """
+:root{color-scheme:dark;--bg:#101522;--panel:#171f30;--ink:#e9efff;--muted:#aab6cc;--accent:#83b5ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+header,main{max-width:920px;margin:auto;padding:1.25rem}header{border-bottom:1px solid #34405a}a{color:var(--accent)}
+main{background:var(--panel);margin-top:2rem;border-radius:16px;padding:clamp(1.2rem,4vw,3rem)}
+pre{overflow:auto;background:#0b1020;padding:1rem;border-radius:8px}code{font-family:ui-monospace,monospace}
+h1,h2,h3{line-height:1.25}blockquote{border-left:3px solid var(--accent);padding-left:1rem;color:var(--muted)}
+""".strip()
+
+HOMEPAGE_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="OAR-24/7 telescope scan report: synthetic pipeline results, sky position, instrument, stage timeline and statistics. Not live Roman telemetry.">
+<title>OAR-24/7 · Telescope Scan Report (Synthetic)</title><style>
+:root{color-scheme:dark;--bg:#070c18;--panel:#121b2e;--panel2:#0d1526;--ink:#eef3ff;--muted:#a8b6d1;--accent:#7db2ff;--ok:#6fe3ae;--warn:#f4c978;--bad:#ff9b9b;--line:#2c3c5c;--hero:#16294d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1c3464,var(--bg) 60%);color:var(--ink);font:16px/1.6 system-ui,sans-serif;min-height:100vh}
+main{max-width:1160px;margin:0 auto;padding:clamp(1.1rem,4vw,3rem) 1.25rem 3rem}
+a{color:var(--accent)}p{color:var(--muted)}h1,h2,h3{line-height:1.2}
+.eyebrow{color:var(--ok);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.75rem}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.brand{font-weight:900;font-size:1.15rem;letter-spacing:.04em}.brand span{color:var(--accent)}
+nav{display:flex;gap:.6rem;flex-wrap:wrap}nav a{color:var(--accent);text-decoration:none;border:1px solid #3a4f78;border-radius:999px;padding:.5rem 1rem;font-size:.9rem}
+nav a:hover{border-color:var(--accent)}
+.notice{border:1px solid #8a6a2a;border-left:5px solid var(--warn);border-radius:12px;color:#f9e7b8;background:#342a1733;padding:.85rem 1rem;font-size:.9rem;margin-top:1rem}
+.notice strong{color:var(--warn)}
+/* ---- Scan report hero ---- */
+.report-hero{margin-top:1.4rem;border:1px solid #3d5a8f;border-radius:22px;background:linear-gradient(145deg,var(--hero),#0d1830 70%);box-shadow:0 22px 60px #0007;padding:clamp(1.2rem,3vw,2rem)}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
+.report-hero h1{font-size:clamp(1.9rem,5vw,3.1rem);margin:.4rem 0 .2rem}
+.hero-sub{max-width:720px;margin:.2rem 0 0}
+.connection{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #3b8e70;border-radius:999px;padding:.4rem .85rem;color:var(--ok);font-size:.85rem;font-weight:800;white-space:nowrap}
+.connection::before{content:'';width:.55rem;height:.55rem;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.connection.offline{color:var(--bad);border-color:#9a5555}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;margin-top:1.3rem}
+.verdict-card{background:#0a1222cc;border:1px solid #33497a;border-radius:14px;padding:1rem;min-width:0}
+.verdict-card span{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;font-weight:700}
+.verdict-card strong{display:block;font-size:1.35rem;margin:.3rem 0 .15rem;overflow-wrap:anywhere}
+.verdict-card small{display:block;color:var(--muted);font-size:.82rem;line-height:1.45}
+.verdict-card.hero-verdict{border-color:#6b572b;background:#241b08cc}.verdict-card.hero-verdict strong{color:var(--warn)}
+.report-text{margin-top:1.1rem;background:#0a1222aa;border:1px solid #33497a;border-radius:14px;padding:1rem 1.15rem}
+.report-text h2{margin:.1rem 0 .4rem;font-size:1.05rem}.report-text p{margin:.3rem 0;color:var(--ink);opacity:.92}
+.meta-line{font-size:.82rem;color:var(--muted);margin-top:.6rem;overflow-wrap:anywhere}.meta-line code{color:var(--accent)}
+/* ---- Sections ---- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(1.1rem,3vw,1.6rem);margin-top:1.1rem}
+.card h2{margin:.3rem 0 .4rem;font-size:1.45rem}
+.section-intro{max-width:800px;margin:.2rem 0 0}
+.badge{display:inline-block;color:var(--ok);border:1px solid #3b8e70;border-radius:999px;padding:.15rem .65rem;font-size:.8rem;font-weight:700}
+.fact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin-top:1rem}
+.fact{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:.9rem;min-width:0}
+.fact span{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.fact strong{display:block;margin:.3rem 0 .15rem;font-size:1.05rem;overflow-wrap:anywhere}
+.fact small{display:block;color:var(--muted);font-size:.8rem;line-height:1.45}
+.fact code{color:var(--accent);overflow-wrap:anywhere;font-size:.82rem}
+/* ---- Timeline ---- */
+.timeline{list-style:none;margin:1.1rem 0 0;padding:0 0 0 1.4rem;border-left:2px solid var(--line);display:grid;gap:.7rem}
+.timeline li{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}
+.timeline li::before{content:'';position:absolute;left:-1.92rem;top:1.05rem;width:.8rem;height:.8rem;border-radius:50%;background:var(--ok);border:2px solid var(--bg)}
+.timeline li.skipped::before{background:var(--warn)}
+.timeline li.skipped{opacity:.78}
+.tl-head{display:flex;justify-content:space-between;gap:.7rem;flex-wrap:wrap;align-items:baseline}
+.tl-head strong{font-size:.98rem;text-transform:capitalize}
+.tl-state{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ok);white-space:nowrap}
+.timeline li.skipped .tl-state{color:var(--warn)}
+.tl-time{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.timeline p{margin:.35rem 0 0;font-size:.9rem}
+/* ---- Checks & stats ---- */
+.check-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.7rem;margin-top:1rem}
+.check{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem}
+.check .decision{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
+.check.failed .decision{color:var(--bad)}
+.check h3{margin:.25rem 0;font-size:1rem}.check p{margin:.2rem 0;font-size:.88rem}
+.check .value{color:var(--accent);font-family:ui-monospace,monospace;font-size:.82rem;overflow-wrap:anywhere}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem;margin-top:1rem}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:.95rem;min-width:0}
+.stat span{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.stat strong{display:block;font-size:1.3rem;margin:.3rem 0 .15rem;overflow-wrap:anywhere}
+.stat small{display:block;color:var(--muted);font-size:.8rem;line-height:1.45}
+.bar{height:.5rem;border-radius:999px;background:#22314f;margin-top:.55rem;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));width:0%}
+/* ---- Objects ---- */
+.object-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1rem;margin-top:1rem}
+.object-card{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
+.object-card figure{margin:0}.object-card img{display:block;width:100%;height:230px;object-fit:cover;background:#070b14}
+.object-copy{padding:1rem}.object-copy h3{margin:.2rem 0 .4rem}.object-type{color:var(--ok);font-size:.73rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.object-copy p{margin:.55rem 0}.suggestion{border-left:3px solid var(--accent);padding-left:.75rem;color:var(--ink)!important}
+.probability{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.65rem .75rem;border:1px solid #6b572b;border-radius:10px;background:#342a1733}
+.probability strong{color:var(--warn)}
+.image-credit{padding:.65rem .9rem;color:var(--muted);font-size:.72rem;line-height:1.4;border-top:1px solid var(--line)}
+details summary{color:var(--accent);cursor:pointer}
+pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0a1222;padding:1rem;border-radius:10px;font-size:.85rem}
+.foot{color:var(--muted);font-size:.82rem;text-align:center;margin-top:1.6rem}
+@media(max-width:560px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict-card strong{font-size:1.05rem}.object-card img{height:210px}.timeline{padding-left:1.1rem}.timeline li::before{left:-1.62rem}}
+</style></head><body><main>
+<header class="topbar"><div class="brand">OAR<span>-24/7</span> · Open Roman Observatory</div>
+<nav><a href="#scan-report">Scan report</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
+<p class="notice" role="note"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, does not poll MAST, and reports no validated detection.</p>
+
+<section class="report-hero" id="scan-report" aria-labelledby="report-title">
+  <div class="hero-top"><div><div class="eyebrow">Telescope scan report · Synthetic fixture</div>
+  <h1 id="report-title">Scan report</h1>
+  <p class="hero-sub">What the OAR pipeline found after scanning this (synthetic) observation — verdict, evidence, and every stage it ran, in order.</p></div>
+  <span id="page-state" class="connection" role="status" aria-live="polite">Connecting…</span></div>
+
+  <div class="verdict" aria-label="Scan verdict summary">
+    <article class="verdict-card hero-verdict"><span>Verdict</span><strong id="report-verdict">Waiting for report…</strong><small id="report-verdict-detail">Loads from status.json when the page opens</small></article>
+    <article class="verdict-card"><span>Verification level</span><strong id="verification-level">—</strong><small id="verification-detail">Independent review still required</small></article>
+    <article class="verdict-card"><span>Local signal (SNR)</span><strong id="snr-local">—</strong><small>Prototype threshold SNR ≥ 5; local proxy only, not calibrated significance</small></article>
+    <article class="verdict-card"><span>Stages executed</span><strong id="stages-done">—</strong><small id="stages-done-detail">Pipeline timeline below</small></article>
+  </div>
+
+  <div class="report-text"><h2 id="report-heading">Report summary</h2>
+  <p id="report-summary">Loading the scan report from status.json…</p>
+  <p class="meta-line" id="fixture-info">Fixture provenance unavailable until the status payload loads.</p>
+  <p class="meta-line">Report generated <span id="updated-at">—</span> · Event <code id="event-id-short">—</code> · Signature <span id="signature-state">checking…</span></p></div>
+</section>
+
+<section class="card" aria-labelledby="obs-title"><span class="badge">Observation</span><h2 id="obs-title">What was scanned</h2>
+<p class="section-intro">The telescope observation behind this report. Values are read from the signed event in <code>status.json</code>; in this synthetic snapshot they describe the fixture, not a real Roman pointing.</p>
+<div class="fact-grid">
+  <article class="fact"><span>Instrument</span><strong id="fact-instrument">—</strong><small id="fact-mode">Mode pending</small></article>
+  <article class="fact"><span>Sky position (RA · Dec)</span><strong id="fact-coords">—</strong><small id="fact-coords-detail">WCS pending</small></article>
+  <article class="fact"><span>Observed at (UTC)</span><strong id="fact-time">—</strong><small id="fact-epoch">Epoch pending</small></article>
+  <article class="fact"><span>Survey / product</span><strong id="fact-survey">—</strong><small><code id="fact-product">—</code></small></article>
+  <article class="fact"><span>Detector</span><strong id="fact-detector">—</strong><small>Fixture detector plane</small></article>
+  <article class="fact"><span>Data source</span><strong id="source-mode">Checking…</strong><small id="source-detail">Synthetic fixture status</small></article>
+</div></section>
+
+<section class="card" aria-labelledby="timeline-title"><div class="eyebrow">Pipeline timeline</div><h2 id="timeline-title">How the scan was processed</h2>
+<p class="section-intro" id="stage-summary">Loading recorded stage results…</p>
+<ol class="timeline" id="stage-list" aria-live="polite"></ol>
+<p class="section-intro">Stages recorded by this synthetic run, in execution order. Skipped stages were not configured for this run — they are shown, not hidden. This is a static snapshot, not live Roman telemetry.</p></section>
+
+<section class="card" aria-labelledby="checks-title"><span class="badge">Evidence checks</span><h2 id="checks-title">Artifact &amp; quality checks</h2>
+<p class="section-intro">Deterministic checks applied to the candidate before any flag was raised.</p>
+<div class="check-list" id="check-list"><p>Loading checks…</p></div></section>
+
+<section class="card" aria-labelledby="stats-title"><span class="badge">Statistics</span><h2 id="stats-title">Detection statistics</h2>
+<p class="section-intro">Read these carefully: this synthetic payload is <strong>uncalibrated</strong>, so the q/p values are conservative sentinel diagnostics — not the probability that anything is real.</p>
+<div class="stat-grid">
+  <article class="stat"><span>Object probability</span><strong id="candidate-probability">N/A</strong><small id="probability-detail">No calibrated object-level probability supplied</small></article>
+  <article class="stat"><span>Global FDR q-value</span><strong id="fdr-q">—</strong><small id="fdr-detail">Statistical error-control metric, not object probability</small><div class="bar" aria-hidden="true"><i id="fdr-bar"></i></div></article>
+  <article class="stat"><span>Conformal p-value</span><strong id="conformal-p">—</strong><small id="conformal-detail">Statistical calibration metric, not object probability</small><div class="bar" aria-hidden="true"><i id="conformal-bar"></i></div></article>
+  <article class="stat"><span>Drift score</span><strong id="drift-score">—</strong><small>Fixture drift diagnostic from the signed event</small></article>
+  <article class="stat"><span>Bayes factor vs null</span><strong id="bayes-factor">—</strong><small id="bayes-detail">No calibrated model comparison supplied</small></article>
+  <article class="stat"><span>Candidate screen</span><strong id="candidate-state">Pending</strong><small id="candidate-detail">Prototype triage result</small></article>
+</div>
+<div class="notice" style="margin-top:1rem"><strong>Probability caveat:</strong> object-level probability is <strong>not available (N/A)</strong> for this uncalibrated synthetic payload. The q and p percentages are diagnostics/sentinel values, not the probability that an object is real.</div></section>
+
+<section class="card" aria-labelledby="objects-title"><span class="badge">Real reference imagery · JWST</span><h2 id="objects-title">Objects &amp; suggested follow-up</h2>
+<p class="section-intro">These NASA/JWST images show real astronomical objects and are included as reference examples. They are not Roman observations or detections produced by OAR. Suggestions are illustrative research directions, not automated observing commands.</p>
+<div class="object-grid">
+  <article class="object-card"><figure><img src="assets/astronomy/pillars-of-creation-nasa.jpg" alt="NASA Webb near-infrared view of the Pillars of Creation in the Eagle Nebula" loading="lazy" decoding="async"><figcaption class="image-credit"><a href="https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-image/" target="_blank" rel="noopener">NASA image source &amp; object details</a> · Credit: NASA, ESA, CSA, STScI; image processing: Joseph DePasquale, Anton Koekemoer, Alyssa Pagan (STScI).</figcaption></figure><div class="object-copy"><div class="object-type">Emission nebula · M16</div><h3>Pillars of Creation</h3><p>Star-forming region within the Eagle Nebula, about 6,500 light-years away.</p><p class="suggestion"><strong>Suggested follow-up:</strong> map embedded young-star candidates and compare dust structure across infrared bands.</p><div class="probability"><span>OAR object probability</span><strong>Not calibrated</strong></div></div></article>
+  <article class="object-card"><figure><img src="assets/astronomy/cartwheel-galaxy-nasa.webp" alt="NASA Webb near- and mid-infrared composite of the ring-shaped Cartwheel Galaxy and two companion galaxies" loading="lazy" decoding="async"><figcaption class="image-credit"><a href="https://science.nasa.gov/asset/webb/cartwheel-galaxy-nircam-and-miri-composite-image/" target="_blank" rel="noopener">NASA image source &amp; object details</a> · Credit: NASA, ESA, CSA, STScI, Webb ERO Production Team.</figcaption></figure><div class="object-copy"><div class="object-type">Interacting galaxy · ESO 350-40</div><h3>Cartwheel Galaxy</h3><p>A ring galaxy shaped by a high-speed collision about 500 million light-years away.</p><p class="suggestion"><strong>Suggested follow-up:</strong> compare star-forming clumps and dust between the inner and outer rings.</p><div class="probability"><span>OAR object probability</span><strong>Not calibrated</strong></div></div></article>
+  <article class="object-card"><figure><img src="assets/astronomy/stephans-quintet-nasa.jpg" alt="NASA Webb composite image of Stephan’s Quintet, a compact group of interacting galaxies" loading="lazy" decoding="async"><figcaption class="image-credit"><a href="https://science.nasa.gov/asset/webb/stephans-quintet-nircam-and-miri-composite-image/" target="_blank" rel="noopener">NASA image source &amp; object details</a> · Credit: NASA, ESA, CSA, STScI.</figcaption></figure><div class="object-copy"><div class="object-type">Interacting galaxy group · HCG 92</div><h3>Stephan’s Quintet</h3><p>Four galaxies interact at roughly 290 million light-years; the fifth galaxy in the grouping is foreground.</p><p class="suggestion"><strong>Suggested follow-up:</strong> examine tidal features and shock-heated regions between interacting galaxies.</p><div class="probability"><span>OAR object probability</span><strong>Not calibrated</strong></div></div></article>
+</div></section>
+
+<section class="card"><span class="badge">Synthetic data only</span><h2>Raw status payload</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections. The full signed payload behind the report above:</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section>
+<p class="foot">OAR-24/7 prototype · Static synthetic snapshot refreshed by the Pages workflow · <a href="docs/">Documentation</a></p>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const statusEl = byId('status');
+const stageLabel = value => String(value || 'unknown').replaceAll('_', ' ');
+const percent = value => typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—';
+const num = (value, digits=2) => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—';
+const barWidth = value => typeof value === 'number' && Number.isFinite(value) ? `${Math.max(0, Math.min(100, value * 100))}%` : '0%';
+fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) throw new Error('Status payload unavailable'); return response.json(); }).then(data => {
+  const event = data.event || {};
+  const stats = event.statistical_guarantees || {};
+  const report = data.report || {};
+  const stages = Array.isArray(data.stages) ? data.stages : [];
+  const checks = Array.isArray(event.artifact_checks) ? event.artifact_checks : [];
+  const completed = stages.filter(stage => stage.executed === true).length;
+  const declaredSourceMode = String(data.source_mode || event.source_mode || '').toLowerCase();
+  const synthetic = declaredSourceMode === 'synthetic';
+  const calibrated = stats.calibration_status === 'calibrated';
+  const level = String(event.verification_level || 'Unknown');
+  const snr = stats.snr_local;
+  byId('page-state').textContent = 'PAGE ONLINE';
+  // Verdict hero
+  byId('report-verdict').textContent = data.vetoed ? 'VETOED' : data.candidate_detected ? 'PROVISIONAL FLAG' : 'NO CANDIDATE';
+  byId('report-verdict-detail').textContent = data.vetoed ? 'Vetoed by deterministic checks — not a detection' : data.candidate_detected ? 'Screened signal only — not a validated detection' : 'Nothing passed the prototype screen';
+  byId('verification-level').textContent = level;
+  byId('verification-detail').textContent = `${stats.calibration_status || 'calibration unavailable'} · independent review required`;
+  byId('snr-local').textContent = num(snr);
+  byId('stages-done').textContent = stages.length ? `${completed} / ${stages.length}` : '—';
+  byId('stages-done-detail').textContent = stages.length ? `${stages.length - completed} skipped — see timeline` : 'No stage records in payload';
+  byId('report-heading').textContent = report.title || 'Scan report';
+  byId('report-summary').textContent = report.summary || 'No report summary supplied in this payload.';
+  byId('updated-at').textContent = data.generated_at || event.timestamp_utc || 'Timestamp unavailable';
+  byId('event-id-short').textContent = String(report.event_id || event.event_id || '—').slice(0, 12) + '…';
+  byId('signature-state').textContent = data.signature_valid === true ? 'valid ✓' : data.signature_valid === false ? 'INVALID' : 'unknown';
+  const fixture = data.fixture || event.fixture_provenance || {};
+  byId('fixture-info').textContent = fixture.fixture_sha256 ? `Fixture ${fixture.generator_version || 'unknown version'} · seed ${fixture.seed ?? 'unknown'} · sha256 ${fixture.fixture_sha256}` : 'Fixture provenance unavailable in this payload.';
+  // Observation facts
+  const coords = event.sky_coords || {};
+  byId('fact-instrument').textContent = event.instrument || '—';
+  byId('fact-mode').textContent = event.mode ? `Mode: ${event.mode}` : 'Mode pending';
+  byId('fact-coords').textContent = (typeof coords.ra_deg === 'number' && typeof coords.dec_deg === 'number') ? `RA ${coords.ra_deg}° · Dec ${coords.dec_deg}°` : '—';
+  byId('fact-coords-detail').textContent = coords.wcs_version ? `WCS ${coords.wcs_version} · positional error ${coords.pos_err_arcsec ?? '—'}″` : 'WCS pending';
+  byId('fact-time').textContent = event.timestamp_utc || '—';
+  byId('fact-epoch').textContent = typeof event.epoch_mjd === 'number' ? `Epoch MJD ${event.epoch_mjd}` : 'Epoch pending';
+  byId('fact-survey').textContent = event.survey_id || '—';
+  byId('fact-product').textContent = event.mast_product_id || '—';
+  byId('fact-detector').textContent = event.detector_id != null ? `Detector ${event.detector_id}` : '—';
+  byId('source-mode').textContent = synthetic ? 'SYNTHETIC' : 'SOURCE UNVERIFIED';
+  byId('source-detail').textContent = synthetic ? 'Deterministic fixture · no live telescope feed' : declaredSourceMode ? 'Declared source mode; verify provenance before operational use' : 'No declared source mode; check provenance before operational use';
+  // Stage timeline
+  byId('stage-summary').textContent = stages.length ? `${completed} executed · ${stages.length - completed} skipped · in execution order` : 'No stage records found';
+  byId('stage-list').replaceChildren(...stages.map(stage => {
+    const item = document.createElement('li');
+    item.className = stage.executed ? '' : 'skipped';
+    const head = document.createElement('div'); head.className = 'tl-head';
+    const name = document.createElement('strong'); name.textContent = stageLabel(stage.stage);
+    const right = document.createElement('span');
+    const state = document.createElement('span'); state.className = 'tl-state'; state.textContent = stage.executed ? 'Executed' : 'Skipped';
+    const time = document.createElement('span'); time.className = 'tl-time'; time.textContent = typeof stage.elapsed_proxy_ms === 'number' ? `${stage.elapsed_proxy_ms} ms (proxy)` : '';
+    right.append(state, document.createTextNode(' · '), time);
+    head.append(name, right); item.append(head);
+    const note = document.createElement('p'); note.textContent = stage.note || 'No stage detail supplied'; item.append(note);
+    return item;
+  }));
+  // Evidence checks
+  const checkList = byId('check-list');
+  if (checks.length) {
+    checkList.replaceChildren(...checks.map(check => {
+      const card = document.createElement('article'); card.className = 'check';
+      if (String(check.decision || '').toUpperCase() !== 'PASS') card.classList.add('failed');
+      const decision = document.createElement('div'); decision.className = 'decision'; decision.textContent = check.decision || '—';
+      const title = document.createElement('h3'); title.textContent = stageLabel(check.name);
+      const detail = document.createElement('p'); detail.textContent = check.detail || 'No detail supplied';
+      const value = document.createElement('div'); value.className = 'value';
+      value.textContent = typeof check.measured_value === 'number' ? `Measured: ${check.measured_value}` : `Measured: ${String(check.measured_value ?? '—')}`;
+      card.append(decision, title, detail, value);
+      return card;
+    }));
+  } else {
+    checkList.textContent = 'No artifact checks supplied in this payload.';
+  }
+  // Statistics
+  const objectProbability = stats.object_probability;
+  const hasObjectProbability = calibrated && typeof objectProbability === 'number' && Number.isFinite(objectProbability) && objectProbability >= 0 && objectProbability <= 1;
+  byId('candidate-probability').textContent = hasObjectProbability ? percent(objectProbability) : 'N/A';
+  byId('probability-detail').textContent = hasObjectProbability ? 'Calibrated object-level probability supplied by status payload' : 'No calibrated object-level probability supplied';
+  byId('fdr-q').textContent = percent(stats.global_fdr_q);
+  byId('fdr-detail').textContent = calibrated ? 'Global false-discovery-rate q-value · not object probability' : 'Uncalibrated sentinel · not object probability';
+  byId('fdr-bar').style.width = barWidth(stats.global_fdr_q);
+  byId('conformal-p').textContent = percent(stats.conformal_p_value);
+  byId('conformal-detail').textContent = calibrated ? 'Conformal p-value · not object probability' : 'Uncalibrated sentinel · not object probability';
+  byId('conformal-bar').style.width = barWidth(stats.conformal_p_value);
+  byId('drift-score').textContent = num(stats.drift_score, 3);
+  const bayes = stats.bayes_factor_vs_null;
+  byId('bayes-factor').textContent = typeof bayes === 'number' && Number.isFinite(bayes) ? String(bayes) : '—';
+  byId('bayes-detail').textContent = typeof bayes === 'number' && Number.isFinite(bayes) && bayes > 0 ? 'Model comparison supplied by payload' : 'No calibrated model comparison supplied';
+  byId('candidate-state').textContent = data.vetoed ? 'VETOED' : data.candidate_detected ? 'PROVISIONAL FLAG' : 'NO CANDIDATE';
+  byId('candidate-detail').textContent = 'Not a validated scientific detection';
+  statusEl.textContent = JSON.stringify(data, null, 2);
+}).catch(() => {
+  byId('page-state').textContent = 'STATUS UNAVAILABLE';
+  byId('page-state').classList.add('offline');
+  byId('report-verdict').textContent = 'UNAVAILABLE';
+  byId('report-verdict-detail').textContent = 'Could not load status.json';
+  byId('report-summary').textContent = 'Synthetic status is temporarily unavailable.';
+  byId('verification-level').textContent = '—';
+  byId('snr-local').textContent = '—';
+  byId('stages-done').textContent = '—';
+  byId('source-mode').textContent = 'UNKNOWN';
+  byId('source-detail').textContent = 'Unable to load status.json';
+  byId('fact-instrument').textContent = '—';
+  byId('fact-coords').textContent = '—';
+  byId('fact-time').textContent = '—';
+  byId('stage-summary').textContent = 'Pipeline details could not be loaded';
+  byId('stage-list').textContent = 'Status payload unavailable.';
+  byId('check-list').textContent = 'Status payload unavailable.';
+  byId('candidate-probability').textContent = 'N/A';
+  byId('probability-detail').textContent = 'No calibrated probability data available';
+  byId('fdr-q').textContent = '—';
+  byId('conformal-p').textContent = '—';
+  byId('drift-score').textContent = '—';
+  byId('candidate-state').textContent = 'Unavailable';
+  byId('candidate-detail').textContent = 'No current payload';
+  byId('signature-state').textContent = 'unknown';
+  statusEl.textContent = 'Synthetic status is temporarily unavailable.';
+});
+</script></body></html>
+"""
+
+
+def _check(condition: bool, message: str) -> None:  # pragma: no cover - import guard
+    if not condition:
+        raise RuntimeError(message)
+
+
+_check("status.json" in HOMEPAGE_HTML, "homepage must fetch status.json")
+_check("Synthetic demonstration" in HOMEPAGE_HTML, "homepage must label synthetic data")
+_check("Scan report" in HOMEPAGE_HTML, "homepage must show the telescope scan report")
+
+def _escape_html(text: str) -> str:
+    """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""
+    return html.escape(text, quote=True)
