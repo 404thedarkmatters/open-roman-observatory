@@ -495,31 +495,33 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
         "indeterminate": sum(1 for r in crossmatch if str(r["classification"]).startswith("indeterminate")),
     }
     state = "user_table_received" if detections is not None else "awaiting_user_table"
-    # Traffic-light report flag (user-specified):
-    #   green  = clean: nothing unmatched needs attention;
-    #   yellow = attention: indeterminate/artifact sources, or the catalog-only
-    #            state still awaiting the user's detection table;
-    #   red    = finding: >=1 candidate (c) — a possible new object/tracklet.
+    # Traffic-light report flag (user-specified, per report):
+    #   green  = analysed area with no novelty / no discovery;
+    #   yellow = object(s) detected with doubts, needing reanalysis for
+    #            confirmation (indeterminate/artifact sources, or the
+    #            catalog-only state still awaiting the user's table);
+    #   red    = new object(s) detected, with detailed per-object analysis
+    #            in the crossmatch entries of this report.
     if counts["candidate_c"] > 0:
         flag = {
-            "level": "red", "label": "RED — new-object finding",
-            "meaning": f"{counts['candidate_c']} candidate(s) (c): possible new object/tracklet needing follow-up.",
+            "level": "red", "label": "RED — new object(s) detected",
+            "meaning": f"{counts['candidate_c']} candidate(s) (c): new object(s) detected — see the detailed per-object analysis in this report's crossmatch entries.",
         }
     elif detections is None:
         flag = {
-            "level": "yellow", "label": "YELLOW — attention: awaiting user table",
-            "meaning": "Catalog-only state: no user detections classified yet; send the detection table to complete the scan.",
+            "level": "yellow", "label": "YELLOW — detected objects with doubts / awaiting reanalysis",
+            "meaning": "Catalog-only state: no user detections classified yet; send the detection table so detected objects can be confirmed or rejected by reanalysis.",
         }
     elif counts["indeterminate"] > 0 or counts["artifact_b"] > 0:
         flag = {
-            "level": "yellow", "label": "YELLOW — attention",
+            "level": "yellow", "label": "YELLOW — detected objects with doubts",
             "meaning": (f"{counts['indeterminate']} indeterminate + {counts['artifact_b']} artifact (b) "
-                        "source(s) need review; no new-object candidate."),
+                        "source(s) need reanalysis for confirmation; no new-object candidate."),
         }
     else:
         flag = {
-            "level": "green", "label": "GREEN — clean",
-            "meaning": "All user detections matched catalogued objects; nothing unmatched.",
+            "level": "green", "label": "GREEN — no novelty / no discovery",
+            "meaning": "Analysed area with no novelty: all user detections matched catalogued objects; no discovery.",
         }
     return {
         "instrument": "oar-vigilante",
