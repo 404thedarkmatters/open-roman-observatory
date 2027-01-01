@@ -1,0 +1,50 @@
+name: Scheduled live snapshot (synthetic prototype status)
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+# The job deploys only a synthetic status page; it does not poll MAST or publish
+# scientific candidates. Configure a protected GitHub Environment named 'github-pages'.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .
+      - name: Build synthetic status artifact
+        run: |
+          mkdir -p site
+          python -m oar.cli > site/status.json
+          printf '<!doctype html><meta charset="utf-8"><title>OAR-24/7 prototype status</title><h1>OAR-24/7</h1><p>Synthetic prototype status only; no live MAST products or scientific detections are represented.</p><pre id="status">Loading…</pre><script>fetch("status.json").then(r=>r.json()).then(x=>document.querySelector("#status").textContent=JSON.stringify(x,null,2))</script>' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    if: github.repository == github.event.repository.full_name
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
