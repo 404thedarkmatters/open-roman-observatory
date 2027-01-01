@@ -101,6 +101,25 @@ def test_homepage_labels_synthetic_and_trusts_declared_source_mode():
     assert "data.generated_at" in homepage
     # Reference imagery cards retained.
     assert homepage.count("assets/astronomy/") >= 3
+    # Telescope scan-report design: verdict hero, report text, observation
+    # facts, stage timeline, evidence checks, and statistics sections.
+    assert "Scan report" in homepage
+    assert "report-summary" in homepage
+    assert "report-verdict" in homepage
+    assert "What was scanned" in homepage
+    assert "fact-coords" in homepage
+    assert "How the scan was processed" in homepage
+    assert "check-list" in homepage
+    assert "Detection statistics" in homepage
+    assert "fdr-bar" in homepage
+    assert "conformal-bar" in homepage
+    # Scan-report data is read from the payload (report/stages/checks/stats),
+    # never inferred, and rendered without innerHTML.
+    assert "data.report" in homepage
+    assert "data.stages" in homepage
+    assert "event.artifact_checks" in homepage
+    assert "event.statistical_guarantees" in homepage
+    assert "innerHTML" not in homepage
 
 
 def test_docs_page_renders_markdown_with_backlink():
