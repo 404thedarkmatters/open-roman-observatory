@@ -505,8 +505,10 @@ def test_vigilante_catalog_triage_matches_skybot_ephemerides():
     assert report["search_summary"]["mag_limit"] == 24.0
     assert report["search_summary"]["observer"] == "500"
     assert report["counts"] == {"catalogued_a": 0, "artifact_b": 0, "candidate_c": 0, "indeterminate": 0}
-    # Traffic-light flag: catalog-only (awaiting table) -> yellow attention.
-    assert report["report_flag"]["level"] == "yellow" 
+    # Traffic-light flag (user semantics): catalog-only (awaiting table) ->
+    # yellow = detected objects with doubts / needs reanalysis to confirm.
+    assert report["report_flag"]["level"] == "yellow"
+    assert "reanalysis" in report["report_flag"]["meaning"]
     assert len(report["finder_charts"]) == 3
     for chart in report["finder_charts"]:
         assert chart["image_url"] in assets
@@ -556,7 +558,13 @@ def test_vigilante_crossmatch_classifies_synthetic_fixture():
     from oar.vigilante import build_vigilante_report
     flagged = build_vigilante_report(ephemerides=eph, detections=dets)
     assert flagged["report_flag"]["level"] == "red"
-    assert "new-object" in flagged["report_flag"]["label"]
+    assert "new object" in flagged["report_flag"]["label"]
+    assert "detailed per-object analysis" in flagged["report_flag"]["meaning"]
+    # Green: only the catalogued detections -> analysed area, no novelty.
+    only_known = build_vigilante_report(
+        ephemerides=eph, detections=[d for d in dets if d["det_id"].startswith("SYN0")])
+    assert only_known["report_flag"]["level"] == "green"
+    assert "no novelty" in only_known["report_flag"]["label"]
 
     # Review regressions: same-night-only pair must NOT become a candidate,
     # and a stationary multi-night source is artifact (b), not a candidate.
@@ -639,3 +647,66 @@ def test_build_site_publishes_vigilante_report_and_finders(tmp_path):
     homepage = (out / "index.html").read_text(encoding="utf-8")
     assert "vigilante-title" in homepage
     assert "data.vigilante" in homepage
+
+
+def test_report_flags_per_report_and_automatic_roman_source():
+    """User semantics applied in EACH report, derived automatically from the
+    Roman telescope pipeline payload: the seeded synthetic provisional
+    candidate (SNR screened, unvalidated) is YELLOW (detected with doubts,
+    needs reanalysis) — never RED; diagnostic sections are GREEN (no
+    novelty); the vigilante catalog-only state is YELLOW."""
+    from oar.cli import build_status_payload
+    from oar.report_flags import roman_scan_flag
+
+    payload = build_status_payload(seed=2407)
+    assert payload["candidate_detected"] is True
+    assert payload["vetoed"] is False
+    flags = payload["report_flags"]
+    assert flags["roman_scan"]["level"] == "yellow"
+    assert "detected with doubts" in flags["roman_scan"]["label"]
+    assert "reanalysis" in flags["roman_scan"]["meaning"]
+    assert flags["legend"]["green"] == "analysed area with no novelty / no discovery"
+    assert "reanalysis" in flags["legend"]["yellow"]
+    assert "detailed per-object analysis" in flags["legend"]["red"]
+    # Automatic load provenance attached to the same Roman payload.
+    src = payload["data_sources"]["roman_telescope"]
+    assert src["auto_loaded"] is True
+    assert src["source_mode"] == "synthetic"
+    assert src["live_feed"] is False
+    assert src["fixture_sha256"] == payload["fixture"]["fixture_sha256"]
+    # Pure flag logic: no candidate -> green; vetoed -> green; a validated
+    # live candidate with detailed analysis -> red.
+    assert roman_scan_flag(candidate_detected=False, vetoed=False,
+                           verification_level="N1", source_mode="synthetic")["level"] == "green"
+    assert roman_scan_flag(candidate_detected=True, vetoed=True,
+                           verification_level="N1", source_mode="synthetic")["level"] == "green"
+    assert roman_scan_flag(candidate_detected=True, vetoed=False,
+                           verification_level="N3", source_mode="live")["level"] == "red"
+    assert roman_scan_flag(candidate_detected=True, vetoed=False,
+                           verification_level="N1", source_mode="live")["level"] == "yellow"
+
+
+def test_homepage_shows_per_report_flags():
+    """Every report section carries its own green/yellow/red flag pill,
+    rendered from report_flags with textContent only, plus UNAVAILABLE
+    resets in the fetch-failure fallback."""
+    homepage = render_homepage()
+    for component in (
+        'id="roman-flag"',
+        'id="telescope-flag"',
+        'id="solar-flag"',
+        "reportFlags.roman_scan",
+        "reportFlags.telescope_analysis",
+        "reportFlags.solar_system_scans",
+        "analysed area with no novelty / no discovery",
+        "needing reanalysis for confirmation",
+        "new object(s) detected, with detailed per-object analysis in that report",
+        "byId('roman-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.'",
+        "byId('telescope-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.'",
+        "byId('solar-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.'",
+    ):
+        assert component in homepage, component
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage

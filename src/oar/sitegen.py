@@ -258,7 +258,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </style></head><body><main>
 <header class="topbar"><div class="brand">OAR<span>-24/7</span> · Open Roman Observatory</div>
 <nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#solar-system-title">Solar System scans</a><a href="#vigilante-title">Vigilante instrument</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
-<p class="notice" role="note"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, does not poll MAST, and reports no validated detection.</p>
+<p class="notice" role="note"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, does not poll MAST, and reports no validated detection. Analysis data is loaded automatically from the Roman telescope pipeline source at build time — see <code>report_flags</code> and <code>data_sources</code> in the raw payload.</p>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
   <div class="hero-top"><div><div class="eyebrow">Telescope scan report · Synthetic fixture</div>
@@ -272,6 +272,9 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
     <article class="verdict-card"><span>Local signal (SNR)</span><strong id="snr-local">—</strong><small>Prototype threshold SNR ≥ 5; local proxy only, not calibrated significance</small></article>
     <article class="verdict-card"><span>Stages executed</span><strong id="stages-done">—</strong><small id="stages-done-detail">Pipeline timeline below</small></article>
   </div>
+
+  <p><span class="vig-flag yellow" id="roman-flag" role="status" aria-live="polite">Report flag pending…</span></p>
+  <p class="section-intro">Report flags — applied in <strong>each</strong> report on this page: <strong style="color:var(--ok)">green = analysed area with no novelty / no discovery</strong> · <strong style="color:var(--warn)">yellow = object(s) detected with doubts, needing reanalysis for confirmation</strong> · <strong style="color:var(--bad)">red = new object(s) detected, with detailed per-object analysis in that report</strong>.</p>
 
   <div class="report-text"><h2 id="report-heading">Report summary</h2>
   <p id="report-summary">Loading the scan report from status.json…</p>
@@ -320,10 +323,12 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </div></section>
 
 <section class="card" aria-labelledby="analysis-title"><span class="badge">Telescope image analysis</span><h2 id="analysis-title">Images analysed — view the pixels behind the results</h2>
+<p><span class="vig-flag yellow" id="telescope-flag" role="status" aria-live="polite">Report flag pending…</span></p>
 <p class="section-intro">The analysis above ran on synthetic detector data. This section runs the same style of measurement directly on real telescope images: the original is shown next to an annotated copy marking the brightest pixel (red) and brightest regions (cyan), with the measured values listed underneath so you can verify every number against the image itself. The last entry is the synthetic detector-1 plane the pipeline actually screened (red box = candidate pixel).</p>
 <div class="analysis-grid" id="telescope-analysis"><p>Loading telescope image analysis…</p></div></section>
 
 <section class="card" aria-labelledby="solar-system-title"><span class="badge">Solar System zone scans</span><h2 id="solar-system-title">Solar System scans — each zone reported in sequence</h2>
+<p><span class="vig-flag yellow" id="solar-flag" role="status" aria-live="polite">Report flag pending…</span></p>
 <p class="section-intro">Scanning outward from the Sun, every analysed zone is reported with a sequential number: <strong>Mercury zone scan + 001</strong>, Venus zone scan + 002, Earth-Moon zone scan + 003, Mars zone scan + 004, Asteroid Belt zone scan + 005, Jupiter zone scan + 006, Saturn zone scan + 007, Uranus zone scan + 008, Neptune zone scan + 009. Each entry shows the real spacecraft photograph next to its annotated copy (red = brightest pixel, cyan = brightest regions) with the pixel measurements listed underneath, so every result can be checked against the image itself. These are diagnostic measurements on published NASA press images, not calibrated science photometry.</p>
 <div class="analysis-grid" id="solar-system-scans"><p>Loading Solar System zone scans…</p></div></section>
 
@@ -331,7 +336,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <p class="section-intro">A real scanning instrument built from the vigilante process (published in this repository under <code>skills/solar-system-vigilante/</code> and implemented in <code>src/oar/vigilante.py</code>). It queries SkyBoT (IMCCE) ephemerides based on Minor Planet Center / JPL catalogs for your region and nights, lists every catalogued trans-Neptunian object in the cone, and — when you supply a detection table — cross-matches and classifies each of your sources as (a) catalogued, (b) artifact, or (c) follow-up candidate. Nothing is invented: until your table arrives, the instrument reports the catalog-only state and claims no detection.</p>
 <p class="section-intro" id="vigilante-state">Loading vigilante instrument…</p>
 <p><span class="vig-flag yellow" id="vigilante-flag" role="status" aria-live="polite">Report flag pending…</span></p>
-<p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = clean</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = attention</strong> (indeterminate/artifact sources, or awaiting your detection table) · <strong style="color:var(--bad)">red = finding</strong> (candidate (c): possible new object needing follow-up).</p>
+<p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = analysed area with no novelty / no discovery</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = object(s) detected with doubts, needing reanalysis for confirmation</strong> (indeterminate/artifact sources, or awaiting your detection table) · <strong style="color:var(--bad)">red = new object(s) detected, with detailed per-object analysis in this report</strong> (candidate (c) entries below).</p>
 <div class="fact-grid">
   <article class="fact"><span>Region (J2000)</span><strong id="vig-region">—</strong><small id="vig-region-detail">Search summary pending</small></article>
   <article class="fact"><span>Nights (UTC)</span><strong id="vig-dates">—</strong><small id="vig-dates-detail">Observer / magnitude limit pending</small></article>
@@ -372,6 +377,26 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   // Verdict hero
   byId('report-verdict').textContent = data.vetoed ? 'VETOED' : data.candidate_detected ? 'PROVISIONAL FLAG' : 'NO CANDIDATE';
   byId('report-verdict-detail').textContent = data.vetoed ? 'Vetoed by deterministic checks — not a detection' : data.candidate_detected ? 'Screened signal only — not a validated detection' : 'Nothing passed the prototype screen';
+  // Per-report traffic-light flags (green/yellow/red), loaded automatically
+  // from the Roman pipeline payload in report_flags; the Roman flag falls
+  // back to deriving from the payload's own candidate/veto fields.
+  const reportFlags = data.report_flags || {};
+  const renderFlag = (id, flag, fallbackLevel, fallbackText) => {
+    const el = byId(id);
+    const lvl = flag && ['green', 'yellow', 'red'].includes(flag.level) ? flag.level : fallbackLevel;
+    el.className = `vig-flag ${lvl}`;
+    el.textContent = flag && flag.label ? `${flag.label} — ${flag.meaning || ''}` : fallbackText;
+  };
+  const romanFlag = reportFlags.roman_scan || {};
+  if (romanFlag.level) {
+    renderFlag('roman-flag', romanFlag, 'yellow', 'Report flag unavailable.');
+  } else if (data.vetoed || !data.candidate_detected) {
+    renderFlag('roman-flag', {label: 'GREEN — no novelty / no discovery', meaning: 'Roman scan analysed the area and found no new object.'}, 'green', '');
+  } else {
+    renderFlag('roman-flag', {label: 'YELLOW — detected with doubts', meaning: 'Provisional candidate needs reanalysis/confirmation; not a validated discovery.'}, 'yellow', '');
+  }
+  renderFlag('telescope-flag', reportFlags.telescope_analysis || {}, 'yellow', 'Report flag unavailable.');
+  renderFlag('solar-flag', reportFlags.solar_system_scans || {}, 'yellow', 'Report flag unavailable.');
   byId('verification-level').textContent = level;
   byId('verification-detail').textContent = `${stats.calibration_status || 'calibration unavailable'} · independent review required`;
   byId('snr-local').textContent = num(snr);
@@ -719,6 +744,12 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('vigilante-meta').textContent = 'Instrument provenance unavailable.';
   byId('vigilante-flag').className = 'vig-flag yellow';
   byId('vigilante-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
+  byId('roman-flag').className = 'vig-flag yellow';
+  byId('roman-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
+  byId('telescope-flag').className = 'vig-flag yellow';
+  byId('telescope-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
+  byId('solar-flag').className = 'vig-flag yellow';
+  byId('solar-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
   byId('signature-state').textContent = 'unknown';
   statusEl.textContent = 'Synthetic status is temporarily unavailable.';
 });
@@ -745,6 +776,14 @@ _check("catalog_tno_triage" in HOMEPAGE_HTML, "homepage must show the catalog TN
 _check("finder_charts" in HOMEPAGE_HTML, "homepage must show the vigilante finder charts")
 _check("vigilante-flag" in HOMEPAGE_HTML, "homepage must show the vigilante report flag (green/yellow/red)")
 _check("report_flag" in HOMEPAGE_HTML, "homepage must render the vigilante traffic-light flag from the payload")
+_check("roman-flag" in HOMEPAGE_HTML, "homepage must show the Roman scan report flag (green/yellow/red)")
+_check("telescope-flag" in HOMEPAGE_HTML, "homepage must show the telescope analysis report flag")
+_check("solar-flag" in HOMEPAGE_HTML, "homepage must show the Solar System scans report flag")
+_check("report_flags" in HOMEPAGE_HTML, "homepage must render per-report flags loaded from the Roman payload")
+_check("data_sources" in HOMEPAGE_HTML, "homepage must expose the automatic Roman data source provenance")
+_check("analysed area with no novelty" in HOMEPAGE_HTML, "homepage must state the green flag semantics")
+_check("needing reanalysis for confirmation" in HOMEPAGE_HTML, "homepage must state the yellow flag semantics")
+_check("new object(s) detected, with detailed per-object analysis" in HOMEPAGE_HTML, "homepage must state the red flag semantics")
 
 def _escape_html(text: str) -> str:
     """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""
