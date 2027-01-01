@@ -1,4 +1,92 @@
-name: Scheduled live snapshot (synthetic prototype status)
+name: Deploy docs and synthetic status UI
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+# Publishes the README as documentation and a synthetic status interface.
+# This does not poll MAST or publish scientific candidates.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e . 'Markdown==3.7'
+      - name: Build documentation and synthetic status interface
+        run: |
+          mkdir -p site/docs
+          python -m oar.cli > site/status.json
+          python - <<'PY'
+          from pathlib import Path
+          import markdown
+
+          readme = Path('README.md').read_text(encoding='utf-8')
+          body = markdown.markdown(readme, extensions=['fenced_code', 'tables', 'toc'])
+          document = '''<!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>OAR-24/7 documentation</title><style>
+          :root{color-scheme:dark;--bg:#101522;--panel:#171f30;--ink:#e9efff;--muted:#aab6cc;--accent:#83b5ff}
+          *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+          header,main{max-width:920px;margin:auto;padding:1.25rem}header{border-bottom:1px solid #34405a}a{color:var(--accent)}
+          main{background:var(--panel);margin-top:2rem;border-radius:16px;padding:clamp(1.2rem,4vw,3rem)}
+          pre{overflow:auto;background:#0b1020;padding:1rem;border-radius:8px}code{font-family:ui-monospace,monospace}
+          h1,h2,h3{line-height:1.25}blockquote{border-left:3px solid var(--accent);padding-left:1rem;color:var(--muted)}
+          </style></head><body><header><a href="../">← OAR-24/7 status interface</a></header><main>''' + body + '''</main></body></html>'''
+          Path('site/docs/index.html').write_text(document, encoding='utf-8')
+          PY
+          cat > site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>OAR-24/7 · Synthetic status</title><style>
+          :root{color-scheme:dark;--bg:#0b1020;--panel:#151e30;--ink:#edf3ff;--muted:#aab6cc;--accent:#7db2ff;--ok:#75ddb0}
+          *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 58%);color:var(--ink);font:16px/1.6 system-ui,sans-serif;min-height:100vh}
+          main{max-width:920px;margin:0 auto;padding:clamp(1.5rem,5vw,4rem) 1.25rem}.eyebrow{color:var(--ok);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.8rem}
+          h1{font-size:clamp(2.3rem,7vw,4.5rem);line-height:1.05;margin:.5rem 0}p{color:var(--muted)}nav{display:flex;gap:1rem;flex-wrap:wrap;margin:1.5rem 0}
+          nav a{color:var(--accent);text-decoration:none;border:1px solid #384864;border-radius:999px;padding:.55rem 1rem}.card{background:var(--panel);border:1px solid #2e3c56;border-radius:16px;padding:1.25rem;margin-top:1rem}
+          .badge{display:inline-block;color:var(--ok);border:1px solid #3b8e70;border-radius:999px;padding:.15rem .65rem;font-size:.85rem}pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0b1020;padding:1rem;border-radius:10px}
+          </style></head><body><main><div class="eyebrow">Open Roman Observatory · prototype</div><h1>OAR-24/7</h1>
+          <p>Reproducible synthetic observatory status and project documentation.</p>
+          <nav><a href="docs/">Project documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav>
+          <section class="card"><span class="badge">Synthetic data only</span><h2>Status interface</h2>
+          <p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections.</p>
+          <pre id="status">Loading synthetic status…</pre></section></main>
+          <script>fetch('status.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(x=>document.querySelector('#status').textContent=JSON.stringify(x,null,2)).catch(()=>document.querySelector('#status').textContent='Synthetic status is temporarily unavailable.');</script>
+          </body></html>
+          HTML
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    if: github.repository == github.event.repository.full_name
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
 
 on:
   schedule:
