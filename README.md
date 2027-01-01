@@ -1,2 +1,35 @@
-# open-roman-observatory
-Open-source prototype for reproducible, auditable triage of synthetic Roman-like observations. Features a deterministic pipeline, signed Pydantic contracts, WFI/CGI-style data, ASDF/FITS readers, artifact checks, blind-injection audits, and tests. Not a live MAST monitor or validated science pipeline.
+# OAR-24/7 — Open Roman Observatory prototype
+
+An auditable, deterministic **prototype** for triaging synthetic Roman-like observations. It does not discover or poll MAST, process actual SOC products, or provide validated astrophysical detections. Verify mission status, public product formats, and archive interfaces against current NASA/STScI documentation before operational use.
+
+## Quick start
+
+```bash
+python -m pip install -e '.[test]'
+pytest -q
+python -m oar.cli
+```
+
+The synthetic fixture includes 18 small detector planes mapped as 6×3, DQ flags, a persistence-like artifact, a sampled spectrum, a separation-dependent CGI contrast curve with speckle residuals, drift, and a blind-injection seal. It is a test fixture, not an instrument simulator. The blind-injection truth is available only via the post-run audit method.
+
+## Product readers
+
+`src/oar/adapters.py` validates the required `data`, `var`, `dq`, `wcs`, `psf_ref`, and `epoch_mjd` fields and offers context-managed ASDF/FITS readers for a caller-selected URI. Install extras with `pip install -e '.[asdf]'` or `pip install -e '.[fits]'`. The readers use fsspec streams and preserve lazy/file-backed values where the underlying format permits; keep the context open while using arrays. MAST product discovery, authentication, cloud permissions, mission-specific ASDF conventions, and end-to-end remote range-read guarantees are not implemented.
+
+## Scientific boundaries
+
+The cascade runs transparent local SNR and DQ checks before any expensive stage, then applies local catalog matching and deterministic artifact vetoes. No neural model, Bayesian sampler, or validated Roman analysis is implemented. A local Gaussian tail proxy is diagnostic only; without explicit externally calibrated global-FDR and conformal values, the contract uses conservative sentinel values and cannot promote above N1. Supplying calibration values is an integration seam, not evidence that calibration is valid. The report writer uses validated fields only and does not make claims of life or non-human origin.
+
+N3 needs a distinct observation epoch or independent algorithm identity; N4 also requires an external-review identifier and dossier attestation. These are workflow guardrails, not peer review or scientific validation.
+
+## Repository map
+
+- `src/oar/contracts.py`: frozen Pydantic v2 event schema and SHA-256 integrity hash.
+- `src/oar/adapters.py`: lazy ASDF/FITS product access and required-field validation.
+- `src/oar/synthetic.py`: seeded detector/spectrum/CGI fixture generator.
+- `src/oar/pipeline.py`: 12 bounded-role agent classes and deterministic cascade.
+- `tests/`: executable contract and pipeline tests.
+- `model_cards/`: model documentation template.
+- `.github/workflows/`: no-secrets PR CI and scheduled synthetic Pages status deployment.
+
+Code is Apache-2.0; documentation and report text are CC-BY-4.0.
