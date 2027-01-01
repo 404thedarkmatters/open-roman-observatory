@@ -55,20 +55,67 @@ jobs:
           <!doctype html>
           <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
           <title>OAR-24/7 · Synthetic status</title><style>
-          :root{color-scheme:dark;--bg:#0b1020;--panel:#151e30;--ink:#edf3ff;--muted:#aab6cc;--accent:#7db2ff;--ok:#75ddb0}
+          :root{color-scheme:dark;--bg:#0b1020;--panel:#151e30;--ink:#edf3ff;--muted:#aab6cc;--accent:#7db2ff;--ok:#75ddb0;--line:#2e3c56}
           *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172746,var(--bg) 58%);color:var(--ink);font:16px/1.6 system-ui,sans-serif;min-height:100vh}
-          main{max-width:920px;margin:0 auto;padding:clamp(1.5rem,5vw,4rem) 1.25rem}.eyebrow{color:var(--ok);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.8rem}
-          h1{font-size:clamp(2.3rem,7vw,4.5rem);line-height:1.05;margin:.5rem 0}p{color:var(--muted)}nav{display:flex;gap:1rem;flex-wrap:wrap;margin:1.5rem 0}
-          nav a{color:var(--accent);text-decoration:none;border:1px solid #384864;border-radius:999px;padding:.55rem 1rem}.card{background:var(--panel);border:1px solid #2e3c56;border-radius:16px;padding:1.25rem;margin-top:1rem}
-          .badge{display:inline-block;color:var(--ok);border:1px solid #3b8e70;border-radius:999px;padding:.15rem .65rem;font-size:.85rem}pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0b1020;padding:1rem;border-radius:10px}
-          </style></head><body><main><div class="eyebrow">Open Roman Observatory · prototype</div><h1>OAR-24/7</h1>
+          main{max-width:1040px;margin:0 auto;padding:clamp(1.25rem,4vw,3.5rem) 1.25rem}.eyebrow{color:var(--ok);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
+          h1{font-size:clamp(2.3rem,7vw,4.5rem);line-height:1.05;margin:.5rem 0}h2,h3{line-height:1.2}p{color:var(--muted)}nav{display:flex;gap:.75rem;flex-wrap:wrap;margin:1.25rem 0}
+          nav a{color:var(--accent);text-decoration:none;border:1px solid #384864;border-radius:999px;padding:.55rem 1rem}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1.25rem;margin-top:1rem}
+          .badge{display:inline-block;color:var(--ok);border:1px solid #3b8e70;border-radius:999px;padding:.15rem .65rem;font-size:.85rem}.ops-dashboard{margin-top:1.5rem;padding:clamp(1rem,3vw,1.5rem);border:1px solid #405579;border-radius:20px;background:linear-gradient(145deg,rgba(28,45,72,.96),rgba(17,26,43,.98));box-shadow:0 18px 60px #0003}
+          .dashboard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}.dashboard-head h2{font-size:1.4rem;margin:.2rem 0}.dashboard-head p{margin:.25rem 0}.connection{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #3b8e70;border-radius:999px;padding:.35rem .7rem;color:var(--ok);font-size:.86rem;font-weight:700}.connection::before{content:'';width:.55rem;height:.55rem;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}.connection.offline{color:#ff9b9b;border-color:#9a5555}
+          .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:.75rem;margin:1.1rem 0}.metric{min-width:0;padding:.9rem;background:#0b1020aa;border:1px solid #34435f;border-radius:12px}.metric span,.metric small{display:block;color:var(--muted)}.metric span{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}.metric strong{display:block;margin:.25rem 0;color:var(--ink);font-size:1.1rem;overflow-wrap:anywhere}.metric small{font-size:.78rem;line-height:1.4}.stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:.7rem;flex-wrap:wrap}.stage-head h3{margin:.4rem 0}.stage-head p,.dashboard-footnote{font-size:.82rem;margin:.3rem 0}.stage-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.55rem;margin-top:.7rem}.stage{padding:.65rem .75rem;background:#101827;border:1px solid #34435f;border-radius:10px}.stage-title{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-size:.85rem;font-weight:700}.stage-state{font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ok)}.stage.skipped .stage-state{color:#f4c978}.stage p{font-size:.76rem;line-height:1.4;margin:.35rem 0 0;overflow-wrap:anywhere}.badge,.connection,.stage-state{white-space:nowrap}details summary{color:var(--accent);cursor:pointer}pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0b1020;padding:1rem;border-radius:10px}
+          @media(max-width:560px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:.7rem}.metric strong{font-size:.96rem}.stage-list{grid-template-columns:1fr}}
+          </style></head><body><main><header><div class="eyebrow">Open Roman Observatory · prototype</div><h1>OAR-24/7</h1>
           <p>Reproducible synthetic observatory status and project documentation.</p>
-          <nav><a href="docs/">Project documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav>
-          <section class="card"><span class="badge">Synthetic data only</span><h2>Status interface</h2>
-          <p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections.</p>
-          <pre id="status">Loading synthetic status…</pre></section></main>
-          <script>fetch('status.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(x=>document.querySelector('#status').textContent=JSON.stringify(x,null,2)).catch(()=>document.querySelector('#status').textContent='Synthetic status is temporarily unavailable.');</script>
-          </body></html>
+          <nav><a href="docs/">Project documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
+          <section class="ops-dashboard" aria-labelledby="dashboard-title"><div class="dashboard-head"><div><div class="eyebrow">Operational snapshot</div><h2 id="dashboard-title">Page &amp; pipeline dashboard</h2></div><span id="page-state" class="connection" role="status" aria-live="polite">Connecting…</span></div>
+          <div class="metric-grid"><article class="metric"><span>Data source</span><strong id="source-mode">Checking…</strong><small id="source-detail">Synthetic fixture status</small></article><article class="metric"><span>Pipeline progress</span><strong id="pipeline-state">Waiting for snapshot</strong><small id="verification-state">Verification level pending</small></article><article class="metric"><span>Candidate screen</span><strong id="candidate-state">Pending</strong><small id="candidate-detail">Prototype triage result</small></article><article class="metric"><span>Snapshot generated</span><strong id="updated-at">—</strong><small>Refreshes when the Pages workflow runs</small></article></div>
+          <div class="stage-head"><h3>Pipeline stages</h3><p id="stage-summary">Loading recorded stage results…</p></div><div id="stage-list" class="stage-list" aria-live="polite"></div>
+          <p class="dashboard-footnote">Shows the stages recorded by this synthetic run; not every named agent role is invoked on each run. This is a static snapshot, not live Roman telemetry.</p></section>
+          <section class="card"><span class="badge">Synthetic data only</span><h2>Status interface</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections.</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section></main>
+          <script>
+          const byId = id => document.getElementById(id);
+          const statusEl = byId('status');
+          const stageLabel = value => String(value || 'unknown').replaceAll('_', ' ');
+          fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) throw new Error('Status payload unavailable'); return response.json(); }).then(data => {
+            const event = data.event || {};
+            const stages = Array.isArray(data.stages) ? data.stages : [];
+            const completed = stages.filter(stage => stage.executed === true).length;
+            const inputUri = event.reproducibility && event.reproducibility.input_uri || '';
+            const synthetic = inputUri.startsWith('synthetic:') || String(event.mast_product_id || '').startsWith('synthetic-');
+            byId('page-state').textContent = 'PAGE ONLINE';
+            byId('source-mode').textContent = synthetic ? 'SYNTHETIC' : 'SOURCE UNVERIFIED';
+            byId('source-detail').textContent = synthetic ? 'Deterministic fixture · no live telescope feed' : 'Check source provenance before operational use';
+            byId('pipeline-state').textContent = `${completed} of ${stages.length} stages executed`;
+            byId('verification-state').textContent = `${event.verification_level || 'Unknown'} · ${event.statistical_guarantees?.calibration_status || 'calibration unavailable'}`;
+            byId('candidate-state').textContent = data.vetoed ? 'VETOED' : data.candidate_detected ? 'PROVISIONAL FLAG' : 'NO CANDIDATE';
+            byId('candidate-detail').textContent = 'Not a validated scientific detection';
+            byId('updated-at').textContent = event.timestamp_utc || 'Timestamp unavailable';
+            byId('stage-summary').textContent = stages.length ? `${completed} executed · ${stages.length - completed} skipped` : 'No stage records found';
+            byId('stage-list').replaceChildren(...stages.map(stage => {
+              const card = document.createElement('article');
+              card.className = `stage ${stage.executed ? 'executed' : 'skipped'}`;
+              const title = document.createElement('div'); title.className = 'stage-title';
+              const name = document.createElement('span'); name.textContent = stageLabel(stage.stage);
+              const state = document.createElement('span'); state.className = 'stage-state'; state.textContent = stage.executed ? 'Executed' : 'Skipped';
+              title.append(name, state); card.append(title);
+              const note = document.createElement('p'); note.textContent = stage.note || 'No stage detail supplied'; card.append(note);
+              return card;
+            }));
+            statusEl.textContent = JSON.stringify(data, null, 2);
+          }).catch(() => {
+            byId('page-state').textContent = 'STATUS UNAVAILABLE';
+            byId('page-state').classList.add('offline');
+            byId('source-mode').textContent = 'UNKNOWN';
+            byId('source-detail').textContent = 'Unable to load status.json';
+            byId('pipeline-state').textContent = 'Unavailable';
+            byId('verification-state').textContent = 'No stage status available';
+            byId('candidate-state').textContent = 'Unavailable';
+            byId('candidate-detail').textContent = 'No current payload';
+            byId('stage-summary').textContent = 'Pipeline details could not be loaded';
+            byId('stage-list').textContent = 'Status payload unavailable.';
+            statusEl.textContent = 'Synthetic status is temporarily unavailable.';
+          });
+          </script></body></html>
           HTML
       - uses: actions/upload-pages-artifact@v3
         with:
