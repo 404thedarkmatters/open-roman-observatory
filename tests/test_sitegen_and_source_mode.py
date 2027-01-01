@@ -469,3 +469,173 @@ def test_build_site_publishes_solar_system_scans(tmp_path):
     homepage = (out / "index.html").read_text(encoding="utf-8")
     assert "solar-system-scans" in homepage
     assert "Mercury zone scan + 001" in homepage
+
+
+def test_vigilante_catalog_triage_matches_skybot_ephemerides():
+    """The vigilante instrument triages the real SkyBoT ephemerides bundled
+    in data/vigilante/: same 4 catalogued KBOs each night, V<=24.0."""
+    from pathlib import Path
+
+    from oar.vigilante import (build_vigilante_section, catalog_triage,
+                               filter_by_mag_limit, load_ephemerides)
+
+    repo_root = Path(__file__).resolve().parents[1]
+    eph = filter_by_mag_limit(
+        load_ephemerides(repo_root / "data" / "vigilante" /
+                         "skybot_2027-02-10_12_ra02h30_dec-05d15_r1deg_v24.json"), 24.0)
+    assert {d: len(rows) for d, rows in eph.items()} == {
+        "2027-02-10": 38, "2027-02-11": 37, "2027-02-12": 40}
+    triage = catalog_triage(eph)
+    assert len(triage) == 12  # 4 KBOs x 3 nights
+    by_name = {}
+    for entry in triage:
+        by_name.setdefault(entry["name"], []).append(entry)
+    assert set(by_name) == {"2008 SP266", "2013 TJ229", "2025 VJ39", "2013 VZ71"}
+    for name, entries in by_name.items():
+        assert len(entries) == 3
+        for entry in entries:
+            assert entry["classification"] == "catalogued (a)"
+            assert entry["priority"] == "Baixa"
+            assert 1.0 < entry["rate_arcsec_h"] < 3.0
+            assert entry["vmag"] <= 24.0
+    assert by_name["2008 SP266"][0]["vmag"] == 21.5
+
+    report, assets = build_vigilante_section(repo_root)
+    assert report["state"] == "awaiting_user_table"
+    assert report["search_summary"]["mag_limit"] == 24.0
+    assert report["search_summary"]["observer"] == "500"
+    assert report["counts"] == {"catalogued_a": 0, "artifact_b": 0, "candidate_c": 0, "indeterminate": 0}
+    # Traffic-light flag: catalog-only (awaiting table) -> yellow attention.
+    assert report["report_flag"]["level"] == "yellow" 
+    assert len(report["finder_charts"]) == 3
+    for chart in report["finder_charts"]:
+        assert chart["image_url"] in assets
+        assert assets[chart["image_url"]].startswith(b"\x89PNG")
+
+
+def test_vigilante_crossmatch_classifies_synthetic_fixture():
+    """Cross-match classification on a SYNTHETIC test fixture (never user
+    data): near-ephemeris rows -> (a), linear 3-night tracklet -> (c),
+    single-night unmatched -> indeterminate."""
+    from pathlib import Path
+
+    from oar.vigilante import crossmatch_detections, load_ephemerides
+
+    repo_root = Path(__file__).resolve().parents[1]
+    eph = load_ephemerides(repo_root / "data" / "vigilante" /
+                           "skybot_2027-02-10_12_ra02h30_dec-05d15_r1deg_v24.json")
+    dets = [
+        {"det_id": "SYN01", "night": "1", "date_utc": "2027-02-10T03:00:00",
+         "ra_hms": "02 31 26.2", "dec_dms": "-04 49 05.0", "mag": "21.6",
+         "filter": "V", "ra_err_arcsec": "0.4"},
+        {"det_id": "SYN02", "night": "2", "date_utc": "2027-02-11T03:00:00",
+         "ra_hms": "02 31 28.5", "dec_dms": "-04 48 22.0", "mag": "21.6",
+         "filter": "V", "ra_err_arcsec": "0.4"},
+        {"det_id": "SYNX1", "night": "1", "date_utc": "2027-02-10T03:00:00",
+         "ra_hms": "02 35 00.0", "dec_dms": "-05 30 00.0", "mag": "23.0",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+        {"det_id": "SYNX2", "night": "2", "date_utc": "2027-02-11T03:00:00",
+         "ra_hms": "02 35 03.5", "dec_dms": "-05 29 20.0", "mag": "23.1",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+        {"det_id": "SYNX3", "night": "3", "date_utc": "2027-02-12T03:00:00",
+         "ra_hms": "02 35 07.0", "dec_dms": "-05 28 40.0", "mag": "23.0",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+        {"det_id": "SYNY1", "night": "1", "date_utc": "2027-02-10T04:00:00",
+         "ra_hms": "02 28 00.0", "dec_dms": "-05 00 00.0", "mag": "22.0",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+    ]
+    results = {r["det_id"]: r for r in crossmatch_detections(dets, eph)}
+    assert results["SYN01"]["classification"] == "catalogued (a)"
+    assert results["SYN01"]["match"] == "2008 SP266"
+    assert results["SYN02"]["classification"] == "catalogued (a)"
+    for det_id in ("SYNX1", "SYNX2", "SYNX3"):
+        assert results[det_id]["classification"] == "candidate (c)", det_id
+        assert results[det_id]["tracklet_rate_arcsec_h"] == pytest.approx(2.742, abs=0.01)
+    assert results["SYNY1"]["classification"].startswith("indeterminate")
+    # Traffic-light flag with a candidate (c) finding -> red.
+    from oar.vigilante import build_vigilante_report
+    flagged = build_vigilante_report(ephemerides=eph, detections=dets)
+    assert flagged["report_flag"]["level"] == "red"
+    assert "new-object" in flagged["report_flag"]["label"]
+
+    # Review regressions: same-night-only pair must NOT become a candidate,
+    # and a stationary multi-night source is artifact (b), not a candidate.
+    same_night = [
+        {"det_id": "SAME1", "night": "1", "date_utc": "2027-02-10T03:00:00",
+         "ra_hms": "02 36 00.0", "dec_dms": "-05 40 00.0", "mag": "23.0",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+        {"det_id": "SAME2", "night": "1", "date_utc": "2027-02-10T04:00:00",
+         "ra_hms": "02 36 00.4", "dec_dms": "-05 39 58.0", "mag": "23.0",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+        {"det_id": "STAT1", "night": "1", "date_utc": "2027-02-10T03:00:00",
+         "ra_hms": "02 40 00.0", "dec_dms": "-05 50 00.0", "mag": "22.5",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+        {"det_id": "STAT2", "night": "2", "date_utc": "2027-02-11T03:00:00",
+         "ra_hms": "02 40 00.0", "dec_dms": "-05 50 00.0", "mag": "22.5",
+         "filter": "V", "ra_err_arcsec": "0.5"},
+    ]
+    reg = {r["det_id"]: r for r in crossmatch_detections(same_night, eph)}
+    assert reg["SAME1"]["classification"].startswith("indeterminate")
+    assert reg["SAME2"]["classification"].startswith("indeterminate")
+    assert reg["STAT1"]["classification"] == "artifact (b)"
+    assert reg["STAT2"]["classification"] == "artifact (b)"
+    # RA wraparound: shortest signed delta across 0h/24h.
+    from oar.vigilante import ra_delta_deg, separation_arcsec
+    assert ra_delta_deg(359.999, 0.001) == pytest.approx(-0.002, abs=1e-9)
+    sep, _, _ = separation_arcsec(0.001, 0.0, 359.999, 0.0)
+    assert sep == pytest.approx(7.2, abs=0.1)
+
+
+def test_homepage_shows_vigilante_instrument_section():
+    homepage = render_homepage()
+    for component in (
+        'id="vigilante-title"',
+        "Vigilante scan",
+        "skills/solar-system-vigilante/",
+        'id="vigilante-state"',
+        'id="vigilante-triage"',
+        'id="vigilante-tests"',
+        'id="vigilante-followup"',
+        'id="vigilante-finders"',
+        'id="vigilante-flag"',
+        ".vig-flag.green",
+        ".vig-flag.yellow",
+        ".vig-flag.red",
+        "vigilante.report_flag",
+        "byId('vigilante-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.'",
+        "data.vigilante",
+        "vigilante.catalog_tno_triage",
+        "vigilante.crossmatch",
+        "vigilante.finder_charts",
+        "byId('vigilante-state').textContent = 'STATUS UNAVAILABLE",
+        "byId('vig-region').textContent = '—'",
+        "byId('vigilante-meta').textContent = 'Instrument provenance unavailable.'",
+    ):
+        assert component in homepage, component
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage
+
+
+def test_build_site_publishes_vigilante_report_and_finders(tmp_path):
+    from pathlib import Path
+
+    from oar.build_site import main as build_site_main
+
+    out = tmp_path / "site"
+    build_site_main([str(out), "--source-commit", "testsha"])
+    status = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    vig = status["vigilante"]
+    assert vig["instrument"] == "oar-vigilante"
+    assert vig["state"] == "awaiting_user_table"
+    assert len(vig["catalog_tno_triage"]) == 12
+    assert vig["search_summary"]["dates"] == ["2027-02-10", "2027-02-11", "2027-02-12"]
+    for chart in vig["finder_charts"]:
+        assert (out / chart["image_url"]).is_file(), chart["image_url"]
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    for chart in vig["finder_charts"]:
+        assert chart["image_url"] in manifest["files"]
+    homepage = (out / "index.html").read_text(encoding="utf-8")
+    assert "vigilante-title" in homepage
+    assert "data.vigilante" in homepage

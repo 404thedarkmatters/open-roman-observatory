@@ -236,13 +236,28 @@ nav a:hover{border-color:var(--accent)}
 .origin-tag.real{color:#0b1020;background:var(--ok)}
 .origin-tag.fixture{color:var(--warn);border:1px solid #6b572b}
 .scan-label{color:#0b1020;background:var(--accent);font-size:.8rem}
+/* ---- Vigilante instrument ---- */
+.vig-table{overflow-x:auto;margin-top:1rem}
+.vig-table table{border-collapse:collapse;width:100%;font-size:.85rem}
+.vig-table th,.vig-table td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+.vig-table th{background:var(--panel2);color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+.vig-table td{color:var(--ink)}
+.vig-state{color:var(--warn);border:1px solid #6b572b}
+.vig-flag{display:inline-flex;align-items:center;gap:.55rem;border-radius:999px;padding:.45rem 1rem;font-weight:800;font-size:.9rem;margin-top:.6rem;border:1px solid var(--line)}
+.vig-flag::before{content:'';width:.8rem;height:.8rem;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.vig-flag.green{color:var(--ok);border-color:#3b8e70;background:#12352866}
+.vig-flag.yellow{color:var(--warn);border-color:#8a6a2a;background:#342a1733}
+.vig-flag.red{color:var(--bad);border-color:#9a5555;background:#3a141466}
+.finder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem}
+.finder-grid figure{margin:0}.finder-grid img{display:block;width:100%;height:auto;background:#070b14;border:1px solid var(--line);border-radius:12px}
+.finder-grid figcaption{color:var(--muted);font-size:.78rem;margin-top:.45rem;line-height:1.45}
 details summary{color:var(--accent);cursor:pointer}
 pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0a1222;padding:1rem;border-radius:10px;font-size:.85rem}
 .foot{color:var(--muted);font-size:.82rem;text-align:center;margin-top:1.6rem}
 @media(max-width:560px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict-card strong{font-size:1.05rem}.object-card img{height:210px}.timeline{padding-left:1.1rem}.timeline li::before{left:-1.62rem}}
 </style></head><body><main>
 <header class="topbar"><div class="brand">OAR<span>-24/7</span> · Open Roman Observatory</div>
-<nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#solar-system-title">Solar System scans</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
+<nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#solar-system-title">Solar System scans</a><a href="#vigilante-title">Vigilante instrument</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
 <p class="notice" role="note"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, does not poll MAST, and reports no validated detection.</p>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
@@ -311,6 +326,25 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <section class="card" aria-labelledby="solar-system-title"><span class="badge">Solar System zone scans</span><h2 id="solar-system-title">Solar System scans — each zone reported in sequence</h2>
 <p class="section-intro">Scanning outward from the Sun, every analysed zone is reported with a sequential number: <strong>Mercury zone scan + 001</strong>, Venus zone scan + 002, Earth-Moon zone scan + 003, Mars zone scan + 004, Asteroid Belt zone scan + 005, Jupiter zone scan + 006, Saturn zone scan + 007, Uranus zone scan + 008, Neptune zone scan + 009. Each entry shows the real spacecraft photograph next to its annotated copy (red = brightest pixel, cyan = brightest regions) with the pixel measurements listed underneath, so every result can be checked against the image itself. These are diagnostic measurements on published NASA press images, not calibrated science photometry.</p>
 <div class="analysis-grid" id="solar-system-scans"><p>Loading Solar System zone scans…</p></div></section>
+
+<section class="card" aria-labelledby="vigilante-title"><span class="badge">Solar System vigilante instrument</span><h2 id="vigilante-title">Vigilante scan — catalog triage &amp; detection cross-match</h2>
+<p class="section-intro">A real scanning instrument built from the vigilante process (published in this repository under <code>skills/solar-system-vigilante/</code> and implemented in <code>src/oar/vigilante.py</code>). It queries SkyBoT (IMCCE) ephemerides based on Minor Planet Center / JPL catalogs for your region and nights, lists every catalogued trans-Neptunian object in the cone, and — when you supply a detection table — cross-matches and classifies each of your sources as (a) catalogued, (b) artifact, or (c) follow-up candidate. Nothing is invented: until your table arrives, the instrument reports the catalog-only state and claims no detection.</p>
+<p class="section-intro" id="vigilante-state">Loading vigilante instrument…</p>
+<p><span class="vig-flag yellow" id="vigilante-flag" role="status" aria-live="polite">Report flag pending…</span></p>
+<p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = clean</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = attention</strong> (indeterminate/artifact sources, or awaiting your detection table) · <strong style="color:var(--bad)">red = finding</strong> (candidate (c): possible new object needing follow-up).</p>
+<div class="fact-grid">
+  <article class="fact"><span>Region (J2000)</span><strong id="vig-region">—</strong><small id="vig-region-detail">Search summary pending</small></article>
+  <article class="fact"><span>Nights (UTC)</span><strong id="vig-dates">—</strong><small id="vig-dates-detail">Observer / magnitude limit pending</small></article>
+  <article class="fact"><span>Catalogued TNOs in cone</span><strong id="vig-tno-count">—</strong><small>Classification (a) · SkyBoT/MPC ephemerides</small></article>
+  <article class="fact"><span>Your detections classified</span><strong id="vig-det-count">—</strong><small id="vig-det-detail">Awaiting your detection table</small></article>
+</div>
+<div class="vig-table" id="vigilante-triage"><p>Loading candidate triage…</p></div>
+<h3 style="margin-top:1.2rem">Rejection tests</h3>
+<div class="check-list" id="vigilante-tests"><p>Loading rejection tests…</p></div>
+<h3 style="margin-top:1.2rem">Follow-up plan</h3>
+<p class="section-intro" id="vigilante-followup">Loading follow-up plan…</p>
+<div class="finder-grid" id="vigilante-finders"><p>Loading finder charts…</p></div>
+<p class="meta-line" id="vigilante-meta">Instrument provenance unavailable until the status payload loads.</p></section>
 
 <section class="card"><span class="badge">Synthetic data only</span><h2>Raw status payload</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections. The full signed payload behind the report above:</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section>
 <p class="foot">OAR-24/7 prototype · Static synthetic snapshot refreshed by the Pages workflow · <a href="docs/">Documentation</a></p>
@@ -524,6 +558,125 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   } else {
     solarGrid.textContent = 'No Solar System zone scans supplied in this payload.';
   }
+  // Solar System vigilante instrument: catalog triage + detection cross-match
+  const vigilante = data.vigilante || null;
+  const vigState = byId('vigilante-state');
+  if (vigilante) {
+    const summary = vigilante.search_summary || {};
+    const triage = Array.isArray(vigilante.catalog_tno_triage) ? vigilante.catalog_tno_triage : [];
+    const crossmatch = Array.isArray(vigilante.crossmatch) ? vigilante.crossmatch : [];
+    const counts = vigilante.counts || {};
+    vigState.textContent = vigilante.state === 'user_table_received'
+      ? 'User detection table received and cross-matched against the SkyBoT/MPC ephemerides — every source classified below.'
+      : 'Catalog-only state: no user detection table has been supplied yet, so no detection is claimed. Send the CSV (format in skills/solar-system-vigilante/references/detection-table-format.md) and this section will cross-match and classify each source.';
+    byId('vig-region').textContent = `RA ${summary.region_ra_j2000 || '—'} · Dec ${summary.region_dec_j2000 || '—'}`;
+    byId('vig-region-detail').textContent = `Radius ${summary.radius_deg ?? '—'}° · ${summary.catalog_source || 'SkyBoT/MPC'}`;
+    byId('vig-dates').textContent = Array.isArray(summary.dates) ? summary.dates.join(' · ') : '—';
+    byId('vig-dates-detail').textContent = `Observer ${summary.observer || '—'} · V ≤ ${summary.mag_limit ?? '—'} · focus ${summary.focus || '—'}`;
+    byId('vig-tno-count').textContent = String(triage.length);
+    byId('vig-det-count').textContent = vigilante.state === 'user_table_received' ? String(crossmatch.length) : '0 — awaiting table';
+    byId('vig-det-detail').textContent = vigilante.state === 'user_table_received'
+      ? `(a) catalogued ${counts.catalogued_a ?? 0} · (c) candidate ${counts.candidate_c ?? 0} · indeterminate ${counts.indeterminate ?? 0}`
+      : 'Awaiting your detection table for the 3 nights';
+    const makeTable = (rows, cols) => {
+      const wrap = document.createElement('div');
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      cols.forEach(col => {
+        const th = document.createElement('th'); th.textContent = col.label; headRow.append(th);
+      });
+      thead.append(headRow);
+      const tbody = document.createElement('tbody');
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        cols.forEach(col => {
+          const td = document.createElement('td');
+          td.textContent = col.value(row);
+          tr.append(td);
+        });
+        tbody.append(tr);
+      });
+      table.append(thead, tbody);
+      wrap.append(table);
+      return wrap;
+    };
+    const triageBox = byId('vigilante-triage');
+    if (triage.length) {
+      triageBox.replaceChildren(makeTable(triage, [
+        {label: 'Object (catalogued)', value: r => `${r.name || '—'} · ${r.classification || ''}`},
+        {label: 'Class', value: r => String(r.class || '—')},
+        {label: 'Epoch (UTC)', value: r => String(r.date || '—')},
+        {label: 'RA / Dec J2000', value: r => `${r.ra_hms || '—'} / ${r.dec_dms || '—'}`},
+        {label: 'Motion ″/h · ″/day (PA)', value: r => `${r.rate_arcsec_h ?? '—'} · ${r.rate_arcsec_day ?? '—'} (PA ${r.pa_deg ?? '—'}°)`},
+        {label: 'V mag · Δ (AU)', value: r => `${r.vmag ?? '—'} · ${r.dg_ua ?? '—'}`},
+        {label: 'Catalog check', value: r => `match — ${r.name || ''}`},
+        {label: 'Hypothesis', value: r => String(r.hypothesis || '—')},
+        {label: 'Priority', value: r => String(r.priority || '—')},
+      ]));
+    } else {
+      triageBox.textContent = 'No catalogued TNO/KBO found in the cone at this magnitude limit.';
+    }
+    if (crossmatch.length) {
+      const detBox = document.createElement('div');
+      detBox.className = 'vig-table';
+      const heading = document.createElement('h3');
+      heading.textContent = 'Your detections — cross-match classification';
+      detBox.append(heading, makeTable(crossmatch, [
+        {label: 'Det. ID', value: r => String(r.det_id || '—')},
+        {label: 'Epoch (UTC)', value: r => String(r.date_utc || '—')},
+        {label: 'RA / Dec', value: r => `${r.ra_hms || '—'} / ${r.dec_dms || '—'}`},
+        {label: 'Mag', value: r => `${r.mag ?? '—'} ${r.filter || ''}`},
+        {label: 'Catalog check', value: r => r.match ? `match ${r.match} (${r.separation_arcsec ?? '—'}″)` : `no match (nearest ${r.nearest || '—'})`},
+        {label: 'Motion ″/h (PA)', value: r => r.tracklet_rate_arcsec_h != null ? `${r.tracklet_rate_arcsec_h} (PA ${r.tracklet_pa_deg ?? '—'}°)` : '—'},
+        {label: 'Hypothesis', value: r => String(r.hypothesis || r.classification || '—')},
+        {label: 'Priority', value: r => String(r.priority || '—')},
+      ]));
+      triageBox.append(detBox);
+    }
+    const tests = Array.isArray(vigilante.rejection_tests) ? vigilante.rejection_tests : [];
+    const testsBox = byId('vigilante-tests');
+    if (tests.length) {
+      testsBox.replaceChildren(...tests.map(test => {
+        const card = document.createElement('article'); card.className = 'check';
+        const status = document.createElement('div'); status.className = 'decision';
+        status.textContent = String(test.status || '—').replaceAll('_', ' ');
+        const title = document.createElement('h3'); title.textContent = test.test || 'Test';
+        const detail = document.createElement('p'); detail.textContent = test.detail || '';
+        card.append(status, title, detail);
+        return card;
+      }));
+    } else {
+      testsBox.textContent = 'No rejection tests supplied.';
+    }
+    const follow = vigilante.follow_up || {};
+    const followNeeds = Array.isArray(follow.mpc_submission_needs) ? follow.mpc_submission_needs.join('; ') : '';
+    byId('vigilante-followup').textContent = `${follow.best_window || ''} MPC/ADES data needed: ${followNeeds}${follow.awaiting ? ' Still awaiting: ' + follow.awaiting : ''}`;
+    const finders = Array.isArray(vigilante.finder_charts) ? vigilante.finder_charts : [];
+    const finderBox = byId('vigilante-finders');
+    if (finders.length) {
+      finderBox.replaceChildren(...finders.map(chart => {
+        const figure = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = chart.image_url; img.alt = chart.caption || 'Finder chart'; img.loading = 'lazy'; img.decoding = 'async';
+        const cap = document.createElement('figcaption');
+        const strong = document.createElement('strong'); strong.textContent = chart.caption || chart.date || '';
+        cap.append(strong);
+        figure.append(img, cap);
+        return figure;
+      }));
+    } else {
+      finderBox.textContent = 'No finder charts supplied in this payload.';
+    }
+    const flag = vigilante.report_flag || {};
+    const flagEl = byId('vigilante-flag');
+    const flagLevel = ['green', 'yellow', 'red'].includes(flag.level) ? flag.level : 'yellow';
+    flagEl.className = `vig-flag ${flagLevel}`;
+    flagEl.textContent = flag.label ? `${flag.label} — ${flag.meaning || ''}` : 'Report flag unavailable.';
+    byId('vigilante-meta').textContent = `Instrument ${vigilante.instrument || 'oar-vigilante'} ${vigilante.instrument_version || ''} · skill ${vigilante.skill || ''} · tolerance ${vigilante.tolerance_arcsec ?? '—'}″ · ${vigilante.limitations || ''}`;
+  } else {
+    vigState.textContent = 'No vigilante report supplied in this payload.';
+  }
   statusEl.textContent = JSON.stringify(data, null, 2);
 }).catch(() => {
   byId('page-state').textContent = 'STATUS UNAVAILABLE';
@@ -551,6 +704,21 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('candidate-detail').textContent = 'No current payload';
   byId('telescope-analysis').textContent = 'Telescope image analysis unavailable.';
   byId('solar-system-scans').textContent = 'Solar System zone scans unavailable.';
+  byId('vigilante-state').textContent = 'STATUS UNAVAILABLE — vigilante instrument could not load status.json.';
+  byId('vigilante-triage').textContent = 'Status payload unavailable.';
+  byId('vigilante-tests').textContent = 'Status payload unavailable.';
+  byId('vigilante-followup').textContent = 'Status payload unavailable.';
+  byId('vigilante-finders').textContent = 'Status payload unavailable.';
+  byId('vig-region').textContent = '—';
+  byId('vig-region-detail').textContent = 'Search summary unavailable';
+  byId('vig-dates').textContent = '—';
+  byId('vig-dates-detail').textContent = 'Observer / magnitude limit unavailable';
+  byId('vig-tno-count').textContent = '—';
+  byId('vig-det-count').textContent = '—';
+  byId('vig-det-detail').textContent = 'Status payload unavailable.';
+  byId('vigilante-meta').textContent = 'Instrument provenance unavailable.';
+  byId('vigilante-flag').className = 'vig-flag yellow';
+  byId('vigilante-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
   byId('signature-state').textContent = 'unknown';
   statusEl.textContent = 'Synthetic status is temporarily unavailable.';
 });
@@ -571,6 +739,12 @@ _check("telescope-analysis" in HOMEPAGE_HTML, "homepage must include the telesco
 _check("data.solar_system_scans" in HOMEPAGE_HTML, "homepage must render Solar System zone scans from the payload")
 _check("solar-system-scans" in HOMEPAGE_HTML, "homepage must include the Solar System scan viewer")
 _check("scan + 001" in HOMEPAGE_HTML, "homepage must show the sequential zone scan numbering")
+_check("data.vigilante" in HOMEPAGE_HTML, "homepage must render the vigilante instrument report from the payload")
+_check("vigilante-title" in HOMEPAGE_HTML, "homepage must include the vigilante instrument section")
+_check("catalog_tno_triage" in HOMEPAGE_HTML, "homepage must show the catalog TNO triage table")
+_check("finder_charts" in HOMEPAGE_HTML, "homepage must show the vigilante finder charts")
+_check("vigilante-flag" in HOMEPAGE_HTML, "homepage must show the vigilante report flag (green/yellow/red)")
+_check("report_flag" in HOMEPAGE_HTML, "homepage must render the vigilante traffic-light flag from the payload")
 
 def _escape_html(text: str) -> str:
     """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""

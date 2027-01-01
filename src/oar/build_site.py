@@ -20,6 +20,7 @@ from .cli import build_status_payload
 from .image_analysis import build_telescope_image_analysis
 from .solar_system import SOLAR_SYSTEM_ZONES, build_solar_system_scans
 from .sitegen import write_site
+from .vigilante import build_vigilante_section
 
 ASTRONOMY_ASSETS = (
     "pillars-of-creation-nasa.jpg",
@@ -90,12 +91,24 @@ def main(argv: list[str] | None = None) -> None:
             repo_root / "assets" / "solar-system")
     except ImportError:
         solar_system_scans, solar_assets = None, {}
+    # Solar System vigilante instrument: catalog triage of the user's region
+    # (RA 02h30m / Dec -05°15', 2027-02-10/11/12) from the stored SkyBoT
+    # ephemerides, plus finder charts. If a user detection table is dropped
+    # at data/vigilante/detections.csv it is cross-matched and classified.
+    try:
+        vigilante_report, vigilante_assets = build_vigilante_section(
+            repo_root,
+            detections_csv=repo_root / "data" / "vigilante" / "detections.csv")
+    except ImportError:
+        vigilante_report, vigilante_assets = None, {}
     payload = build_status_payload(seed=args.seed, telescope_images=telescope_images,
-                                   solar_system_scans=solar_system_scans)
+                                   solar_system_scans=solar_system_scans,
+                                   vigilante=vigilante_report)
     generated_at = payload.get("generated_at") or datetime.now(timezone.utc).isoformat()
     assets = _load_assets(repo_root)
     assets.update(analysis_assets)
     assets.update(solar_assets)
+    assets.update(vigilante_assets)
     manifest = write_site(
         Path(args.output_dir),
         status_payload=payload,

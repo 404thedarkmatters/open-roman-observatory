@@ -9,7 +9,8 @@ from .synthetic import generate_synthetic_observation
 
 
 def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | None = None,
-                         solar_system_scans: list[dict] | None = None) -> dict:
+                         solar_system_scans: list[dict] | None = None,
+                         vigilante: dict | None = None) -> dict:
     """Run the seeded synthetic fixture and return the public status payload.
 
     The payload is explicitly ``synthetic`` at the top level (mirroring the
@@ -22,6 +23,10 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
     homepage can show the actual images next to their measured results.
     ``solar_system_scans`` carries the sequential Solar System zone scans
     (see ``oar.solar_system``), each labelled ``"<zone> scan + NNN"``.
+    ``vigilante`` carries the Solar System vigilante instrument report
+    (see ``oar.vigilante``): SkyBoT/MPC catalog triage for the user's
+    region/window, plus cross-matched classification of the user's
+    detection table when one has been supplied.
     When omitted, the keys are absent and the homepage degrades gracefully.
     """
     obs = generate_synthetic_observation(seed=seed)
@@ -46,6 +51,8 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
         payload["telescope_images"] = telescope_images
     if solar_system_scans is not None:
         payload["solar_system_scans"] = solar_system_scans
+    if vigilante is not None:
+        payload["vigilante"] = vigilante
     return payload
 
 
