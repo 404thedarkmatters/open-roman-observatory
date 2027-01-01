@@ -505,6 +505,8 @@ def test_vigilante_catalog_triage_matches_skybot_ephemerides():
     assert report["search_summary"]["mag_limit"] == 24.0
     assert report["search_summary"]["observer"] == "500"
     assert report["counts"] == {"catalogued_a": 0, "artifact_b": 0, "candidate_c": 0, "indeterminate": 0}
+    # Traffic-light flag: catalog-only (awaiting table) -> yellow attention.
+    assert report["report_flag"]["level"] == "yellow" 
     assert len(report["finder_charts"]) == 3
     for chart in report["finder_charts"]:
         assert chart["image_url"] in assets
@@ -550,6 +552,11 @@ def test_vigilante_crossmatch_classifies_synthetic_fixture():
         assert results[det_id]["classification"] == "candidate (c)", det_id
         assert results[det_id]["tracklet_rate_arcsec_h"] == pytest.approx(2.742, abs=0.01)
     assert results["SYNY1"]["classification"].startswith("indeterminate")
+    # Traffic-light flag with a candidate (c) finding -> red.
+    from oar.vigilante import build_vigilante_report
+    flagged = build_vigilante_report(ephemerides=eph, detections=dets)
+    assert flagged["report_flag"]["level"] == "red"
+    assert "new-object" in flagged["report_flag"]["label"]
 
     # Review regressions: same-night-only pair must NOT become a candidate,
     # and a stationary multi-night source is artifact (b), not a candidate.
@@ -590,6 +597,12 @@ def test_homepage_shows_vigilante_instrument_section():
         'id="vigilante-tests"',
         'id="vigilante-followup"',
         'id="vigilante-finders"',
+        'id="vigilante-flag"',
+        "vig-flag green",
+        "vig-flag yellow",
+        "vig-flag red",
+        "vigilante.report_flag",
+        "byId('vigilante-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.'",
         "data.vigilante",
         "vigilante.catalog_tno_triage",
         "vigilante.crossmatch",

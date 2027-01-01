@@ -1,5 +1,11 @@
 # Vigilante report — <region> (<window>)
 
+## Report flag (traffic light — always state first)
+- GREEN clean: every detection matched a catalogued object, nothing unmatched.
+- YELLOW attention: indeterminate/artifact sources, or catalog-only state
+  awaiting the user's detection table.
+- RED finding: >=1 candidate (c) — possible new object/tracklet, follow-up needed.
+
 ## 1. Search summary
 - Region J2000, radius, ecliptic lambda/beta, Sun elongation
 - Window (UTC/MJD per night), filters, limiting magnitude, observatory code

@@ -495,10 +495,37 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
         "indeterminate": sum(1 for r in crossmatch if str(r["classification"]).startswith("indeterminate")),
     }
     state = "user_table_received" if detections is not None else "awaiting_user_table"
+    # Traffic-light report flag (user-specified):
+    #   green  = clean: nothing unmatched needs attention;
+    #   yellow = attention: indeterminate/artifact sources, or the catalog-only
+    #            state still awaiting the user's detection table;
+    #   red    = finding: >=1 candidate (c) — a possible new object/tracklet.
+    if counts["candidate_c"] > 0:
+        flag = {
+            "level": "red", "label": "RED — new-object finding",
+            "meaning": f"{counts['candidate_c']} candidate(s) (c): possible new object/tracklet needing follow-up.",
+        }
+    elif detections is None:
+        flag = {
+            "level": "yellow", "label": "YELLOW — attention: awaiting user table",
+            "meaning": "Catalog-only state: no user detections classified yet; send the detection table to complete the scan.",
+        }
+    elif counts["indeterminate"] > 0 or counts["artifact_b"] > 0:
+        flag = {
+            "level": "yellow", "label": "YELLOW — attention",
+            "meaning": (f"{counts['indeterminate']} indeterminate + {counts['artifact_b']} artifact (b) "
+                        "source(s) need review; no new-object candidate."),
+        }
+    else:
+        flag = {
+            "level": "green", "label": "GREEN — clean",
+            "meaning": "All user detections matched catalogued objects; nothing unmatched.",
+        }
     return {
         "instrument": "oar-vigilante",
         "instrument_version": VIGILANTE_VERSION,
         "state": state,
+        "report_flag": flag,
         "skill": "skills/solar-system-vigilante/",
         "search_summary": {
             "region_ra_j2000": region["ra_j2000"],

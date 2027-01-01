@@ -243,6 +243,11 @@ nav a:hover{border-color:var(--accent)}
 .vig-table th{background:var(--panel2);color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
 .vig-table td{color:var(--ink)}
 .vig-state{color:var(--warn);border:1px solid #6b572b}
+.vig-flag{display:inline-flex;align-items:center;gap:.55rem;border-radius:999px;padding:.45rem 1rem;font-weight:800;font-size:.9rem;margin-top:.6rem;border:1px solid var(--line)}
+.vig-flag::before{content:'';width:.8rem;height:.8rem;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.vig-flag.green{color:var(--ok);border-color:#3b8e70;background:#12352866}
+.vig-flag.yellow{color:var(--warn);border-color:#8a6a2a;background:#342a1733}
+.vig-flag.red{color:var(--bad);border-color:#9a5555;background:#3a141466}
 .finder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem}
 .finder-grid figure{margin:0}.finder-grid img{display:block;width:100%;height:auto;background:#070b14;border:1px solid var(--line);border-radius:12px}
 .finder-grid figcaption{color:var(--muted);font-size:.78rem;margin-top:.45rem;line-height:1.45}
@@ -325,6 +330,8 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <section class="card" aria-labelledby="vigilante-title"><span class="badge">Solar System vigilante instrument</span><h2 id="vigilante-title">Vigilante scan — catalog triage &amp; detection cross-match</h2>
 <p class="section-intro">A real scanning instrument built from the vigilante process (published in this repository under <code>skills/solar-system-vigilante/</code> and implemented in <code>src/oar/vigilante.py</code>). It queries SkyBoT (IMCCE) ephemerides based on Minor Planet Center / JPL catalogs for your region and nights, lists every catalogued trans-Neptunian object in the cone, and — when you supply a detection table — cross-matches and classifies each of your sources as (a) catalogued, (b) artifact, or (c) follow-up candidate. Nothing is invented: until your table arrives, the instrument reports the catalog-only state and claims no detection.</p>
 <p class="section-intro" id="vigilante-state">Loading vigilante instrument…</p>
+<p><span class="vig-flag yellow" id="vigilante-flag" role="status" aria-live="polite">Report flag pending…</span></p>
+<p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = clean</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = attention</strong> (indeterminate/artifact sources, or awaiting your detection table) · <strong style="color:var(--bad)">red = finding</strong> (candidate (c): possible new object needing follow-up).</p>
 <div class="fact-grid">
   <article class="fact"><span>Region (J2000)</span><strong id="vig-region">—</strong><small id="vig-region-detail">Search summary pending</small></article>
   <article class="fact"><span>Nights (UTC)</span><strong id="vig-dates">—</strong><small id="vig-dates-detail">Observer / magnitude limit pending</small></article>
@@ -661,6 +668,11 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     } else {
       finderBox.textContent = 'No finder charts supplied in this payload.';
     }
+    const flag = vigilante.report_flag || {};
+    const flagEl = byId('vigilante-flag');
+    const flagLevel = ['green', 'yellow', 'red'].includes(flag.level) ? flag.level : 'yellow';
+    flagEl.className = `vig-flag ${flagLevel}`;
+    flagEl.textContent = flag.label ? `${flag.label} — ${flag.meaning || ''}` : 'Report flag unavailable.';
     byId('vigilante-meta').textContent = `Instrument ${vigilante.instrument || 'oar-vigilante'} ${vigilante.instrument_version || ''} · skill ${vigilante.skill || ''} · tolerance ${vigilante.tolerance_arcsec ?? '—'}″ · ${vigilante.limitations || ''}`;
   } else {
     vigState.textContent = 'No vigilante report supplied in this payload.';
@@ -705,6 +717,8 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('vig-det-count').textContent = '—';
   byId('vig-det-detail').textContent = 'Status payload unavailable.';
   byId('vigilante-meta').textContent = 'Instrument provenance unavailable.';
+  byId('vigilante-flag').className = 'vig-flag yellow';
+  byId('vigilante-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
   byId('signature-state').textContent = 'unknown';
   statusEl.textContent = 'Synthetic status is temporarily unavailable.';
 });
@@ -729,6 +743,8 @@ _check("data.vigilante" in HOMEPAGE_HTML, "homepage must render the vigilante in
 _check("vigilante-title" in HOMEPAGE_HTML, "homepage must include the vigilante instrument section")
 _check("catalog_tno_triage" in HOMEPAGE_HTML, "homepage must show the catalog TNO triage table")
 _check("finder_charts" in HOMEPAGE_HTML, "homepage must show the vigilante finder charts")
+_check("vigilante-flag" in HOMEPAGE_HTML, "homepage must show the vigilante report flag (green/yellow/red)")
+_check("report_flag" in HOMEPAGE_HTML, "homepage must render the vigilante traffic-light flag from the payload")
 
 def _escape_html(text: str) -> str:
     """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""
