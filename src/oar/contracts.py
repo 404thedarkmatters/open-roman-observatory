@@ -14,7 +14,20 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "3.0"
+SCHEMA_VERSION = "3.1"
+
+
+class SourceMode(str, Enum):
+    """Explicit provenance class of the observation behind an event.
+
+    ``synthetic`` is the only mode the bundled fixture pipeline can emit.
+    ``live``/``archive`` are reserved for future authorized adapters and must
+    never be inferred from a product identifier or URI substring.
+    """
+
+    synthetic = "synthetic"
+    live = "live"
+    archive = "archive"
 
 
 class Instrument(str, Enum):
@@ -85,13 +98,27 @@ class Reproducibility(FrozenModel):
     repro_command: str = Field(min_length=1)
 
 
+class FixtureProvenance(FrozenModel):
+    """Deterministic identity of a synthetic fixture (seed + content hash).
+
+    Present exactly when ``source_mode`` is ``synthetic`` so synthetic output
+    can never be confused with a live or archive observation.
+    """
+
+    generator_version: str = Field(min_length=1)
+    seed: int = Field(ge=0)
+    fixture_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class EventContract(FrozenModel):
-    schema_version: Literal["3.0"] = SCHEMA_VERSION
+    schema_version: Literal["3.1"] = SCHEMA_VERSION
     event_id: str = Field(pattern=r"^[0-9a-f]{64}$")
     timestamp_utc: datetime
     epoch_mjd: float = Field(ge=0)
     mast_product_id: str = Field(min_length=1)
     survey_id: str = Field(min_length=1)
+    source_mode: SourceMode = SourceMode.synthetic
+    fixture_provenance: FixtureProvenance | None = None
     instrument: Instrument
     mode: Mode
     detector_id: int | Literal["CGI"]
@@ -113,6 +140,10 @@ class EventContract(FrozenModel):
 
     @model_validator(mode="after")
     def validate_instrument_mode(self) -> "EventContract":
+        if self.source_mode == SourceMode.synthetic and self.fixture_provenance is None:
+            raise ValueError("synthetic events require fixture_provenance (generator version, seed, fixture hash)")
+        if self.source_mode != SourceMode.synthetic and self.fixture_provenance is not None:
+            raise ValueError("fixture_provenance is only valid for synthetic events")
         if self.instrument == Instrument.CGI:
             if self.mode != Mode.coronagraphy or self.detector_id != "CGI":
                 raise ValueError("CGI events require coronagraphy mode and detector_id='CGI'")

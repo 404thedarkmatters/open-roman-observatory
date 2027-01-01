@@ -1,10 +1,16 @@
 """Open, reproducible Roman observation monitoring prototype."""
-from .contracts import EventContract, Instrument, Mode, VerificationLevel
+from .contracts import (
+    EventContract, FixtureProvenance, Instrument, Mode, SourceMode,
+    VerificationLevel,
+)
 from .pipeline import OARPipeline, PipelineResult
-from .synthetic import SyntheticObservation, generate_synthetic_observation
+from .synthetic import (
+    FIXTURE_GENERATOR_VERSION, SyntheticObservation, generate_synthetic_observation,
+)
 
 __all__ = [
-    "EventContract", "Instrument", "Mode", "VerificationLevel", "OARPipeline",
-    "PipelineResult", "SyntheticObservation", "generate_synthetic_observation",
+    "EventContract", "FixtureProvenance", "Instrument", "Mode", "SourceMode",
+    "VerificationLevel", "OARPipeline", "PipelineResult", "SyntheticObservation",
+    "FIXTURE_GENERATOR_VERSION", "generate_synthetic_observation",
 ]
 __version__ = "0.1.0"
