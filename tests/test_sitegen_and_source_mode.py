@@ -175,6 +175,18 @@ def test_write_site_emits_routes_manifest_and_checksums(tmp_path):
     assert "docs/index.html" in on_disk["files"]
 
 
+def test_build_site_writes_pages_custom_domain_cname(tmp_path):
+    # The hourly scheduled rebuild must keep serving the custom domain:
+    # build_site injects the Pages CNAME file into every build.
+    from oar.build_site import PAGES_CUSTOM_DOMAIN, main as build_site_main
+
+    build_site_main([str(tmp_path), "--source-commit", "testsha"])
+    cname = (tmp_path / "CNAME").read_text(encoding="utf-8").strip()
+    assert cname == PAGES_CUSTOM_DOMAIN == "thedarkmatters.space"
+    manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert "CNAME" in manifest["files"]
+
+
 def test_build_manifest_falls_back_to_event_provenance():
     payload = _payload()
     stripped = {"event": payload["event"]}
