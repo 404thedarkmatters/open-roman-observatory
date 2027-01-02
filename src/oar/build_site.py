@@ -2,7 +2,7 @@
 
 Replaces the inline shell/Python previously embedded in the publish
 workflow. Generates the synthetic status payload, renders the homepage and
-docs, copies the astronomy reference images, and writes a provenance
+docs, copies the Roman first-images hero art and reference images, and writes a provenance
 manifest with per-file SHA-256 checksums.
 
 Usage:
@@ -34,6 +34,14 @@ ASTRONOMY_ASSETS = (
 
 SOLAR_SYSTEM_ASSETS = tuple(spec["file_name"] for spec in SOLAR_SYSTEM_ZONES)
 
+# Official Roman first-images art for the mission front page (hero
+# derivatives only; full-resolution originals and credits stay in
+# assets/roman/SOURCES.md). See assets/roman/SOURCES.md for provenance.
+ROMAN_ASSETS = (
+    "roman-first-images-collage-hero.jpg",
+    "roman-orion-nebula-crop-hero.jpg",
+)
+
 
 def _git_commit_sha() -> str:
     env_sha = os.environ.get("GITHUB_SHA", "").strip()
@@ -60,6 +68,10 @@ def _load_assets(repo_root: Path) -> dict[str, bytes]:
         path = repo_root / "assets" / "solar-system" / name
         if path.is_file():
             assets[f"assets/solar-system/{name}"] = path.read_bytes()
+    for name in ROMAN_ASSETS:
+        path = repo_root / "assets" / "roman" / name
+        if path.is_file():
+            assets[f"assets/roman/{name}"] = path.read_bytes()
     return assets
 
 

@@ -143,9 +143,9 @@ h1,h2,h3{line-height:1.25}blockquote{border-left:3px solid var(--accent);padding
 HOMEPAGE_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="OAR-24/7 telescope scan report: synthetic pipeline results, sky position, instrument, stage timeline and statistics. Not live Roman telemetry.">
-<title>OAR-24/7 · Telescope Scan Report (Synthetic)</title><style>
+<title>OAR-24/7 · Open Roman Observatory — Mission Scan Reports</title><style>
 :root{color-scheme:dark;--bg:#070c18;--panel:#121b2e;--panel2:#0d1526;--ink:#eef3ff;--muted:#a8b6d1;--accent:#7db2ff;--ok:#6fe3ae;--warn:#f4c978;--bad:#ff9b9b;--line:#2c3c5c;--hero:#16294d}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1c3464,var(--bg) 60%);color:var(--ink);font:16px/1.6 system-ui,sans-serif;min-height:100vh}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1c3464,var(--bg) 60%);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
 main{max-width:1160px;margin:0 auto;padding:clamp(1.1rem,4vw,3rem) 1.25rem 3rem}
 a{color:var(--accent)}p{color:var(--muted)}h1,h2,h3{line-height:1.2}
 .eyebrow{color:var(--ok);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.75rem}
@@ -155,6 +155,31 @@ nav{display:flex;gap:.6rem;flex-wrap:wrap}nav a{color:var(--accent);text-decorat
 nav a:hover{border-color:var(--accent)}
 .notice{border:1px solid #8a6a2a;border-left:5px solid var(--warn);border-radius:12px;color:#f9e7b8;background:#342a1733;padding:.85rem 1rem;font-size:.9rem;margin-top:1rem}
 .notice strong{color:var(--warn)}
+/* ---- Mission front page ---- */
+.mission-hero{position:relative;overflow:hidden;border:1px solid #3d5a8f;border-radius:24px;margin-top:1.4rem;background:#050914;box-shadow:0 22px 60px #0007}
+.mission-art{margin:0}.mission-art img{display:block;width:100%;height:clamp(300px,54vw,560px);object-fit:cover;object-position:center 38%}
+.mission-shade{position:absolute;inset:0;background:linear-gradient(180deg,#05091455 0%,transparent 34%,#050914e8 88%);pointer-events:none}
+.mission-copy{position:absolute;left:0;right:0;bottom:0;padding:clamp(1.1rem,3vw,2rem)}
+.mission-copy h1{font-size:clamp(1.8rem,5vw,3.2rem);margin:.35rem 0 .4rem;text-shadow:0 2px 18px #000}
+.mission-copy p{color:#dbe7ff;max-width:820px;margin:.25rem 0 0;text-shadow:0 1px 10px #000}
+.mission-art figcaption{position:absolute;top:.7rem;right:.7rem;max-width:420px;color:#cfe0ff;background:#050914b8;border:1px solid #33497a;border-radius:10px;padding:.5rem .7rem;font-size:.72rem;line-height:1.45}
+.mission-art figcaption a{color:var(--accent)}
+.mission-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem;margin-top:1rem}
+.sequence{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.8rem;margin-top:1rem}
+.sequence a{display:block;text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:1rem;color:var(--ink)}
+.sequence a:hover{border-color:var(--accent)}
+.sequence span{display:block;color:var(--ok);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.sequence strong{display:block;margin:.3rem 0 .2rem;font-size:1.02rem}
+.sequence small{display:block;color:var(--muted);line-height:1.45}
+.milestones{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin-top:1rem}
+.milestone{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:.9rem}
+.milestone span{display:block;color:var(--accent);font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.milestone strong{display:block;margin:.3rem 0 .2rem}
+.milestone p{margin:0;font-size:.88rem}
+.report-kicker{display:inline-flex;align-items:center;gap:.55rem;border:1px solid #3d5a8f;border-radius:999px;padding:.3rem .8rem;color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem}
+.report-kicker::before{content:'';width:.55rem;height:.55rem;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.zone-detail{border-left:3px solid var(--accent);background:var(--panel2);border-radius:0 12px 12px 0;padding:.85rem 1rem;margin-top:1rem}
+.zone-detail p{margin:.2rem 0;color:var(--ink)}
 /* ---- Scan report hero ---- */
 .report-hero{margin-top:1.4rem;border:1px solid #3d5a8f;border-radius:22px;background:linear-gradient(145deg,var(--hero),#0d1830 70%);box-shadow:0 22px 60px #0007;padding:clamp(1.2rem,3vw,2rem)}
 .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
@@ -209,15 +234,6 @@ nav a:hover{border-color:var(--accent)}
 .stat small{display:block;color:var(--muted);font-size:.8rem;line-height:1.45}
 .bar{height:.5rem;border-radius:999px;background:#22314f;margin-top:.55rem;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));width:0%}
-/* ---- Objects ---- */
-.object-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1rem;margin-top:1rem}
-.object-card{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
-.object-card figure{margin:0}.object-card img{display:block;width:100%;height:230px;object-fit:cover;background:#070b14}
-.object-copy{padding:1rem}.object-copy h3{margin:.2rem 0 .4rem}.object-type{color:var(--ok);font-size:.73rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-.object-copy p{margin:.55rem 0}.suggestion{border-left:3px solid var(--accent);padding-left:.75rem;color:var(--ink)!important}
-.probability{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.65rem .75rem;border:1px solid #6b572b;border-radius:10px;background:#342a1733}
-.probability strong{color:var(--warn)}
-.image-credit{padding:.65rem .9rem;color:var(--muted);font-size:.72rem;line-height:1.4;border-top:1px solid var(--line)}
 /* ---- Telescope image analysis ---- */
 .analysis-grid{display:grid;gap:1.1rem;margin-top:1rem}
 .analysis-card{border:1px solid var(--line);border-radius:16px;background:var(--panel2);overflow:hidden}
@@ -257,14 +273,50 @@ nav a:hover{border-color:var(--accent)}
 details summary{color:var(--accent);cursor:pointer}
 pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0a1222;padding:1rem;border-radius:10px;font-size:.85rem}
 .foot{color:var(--muted);font-size:.82rem;text-align:center;margin-top:1.6rem}
-@media(max-width:560px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict-card strong{font-size:1.05rem}.object-card img{height:210px}.timeline{padding-left:1.1rem}.timeline li::before{left:-1.62rem}}
+@media(max-width:640px){.mission-art figcaption{position:static;max-width:none;border:0;border-radius:0}.mission-copy{position:static;background:#050914}}
+@media(max-width:560px){.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict-card strong{font-size:1.05rem}.timeline{padding-left:1.1rem}.timeline li::before{left:-1.62rem}}
 </style></head><body><main>
 <header class="topbar"><div class="brand">OAR<span>-24/7</span> · Open Roman Observatory</div>
-<nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#solar-system-title">Solar System scans</a><a href="#vigilante-title">Vigilante instrument</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
-<p class="notice" role="note" id="source-notice"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, and reports no validated detection. Analysis data is loaded automatically from the Roman telescope pipeline source at build time (synthetic fixture by default; a real STScI/MAST load only when the build requests <code>--source-mode live</code>) — see <code>report_flags</code> and <code>data_sources</code> in the raw payload.</p>
+<nav><a href="#mission">Mission</a><a href="#scan-report">Report 01 · Roman scan</a><a href="#analysis-title">Report 02 · Image verification</a><a href="#solar-system-title">Report 03 · Solar System zones</a><a href="#vigilante-title">Report 04 · Vigilante field</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
+<p class="notice" role="note" id="source-notice"><strong>Synthetic demonstration:</strong> the scan reports below are generated from a deterministic synthetic fixture (seed 2407). They are not live Roman telemetry, and report no validated detection. Analysis data is loaded automatically from the Roman telescope pipeline source at build time (synthetic fixture by default; a real STScI/MAST load only when the build requests <code>--source-mode live</code>) — see <code>report_flags</code> and <code>data_sources</code> in the raw payload.</p>
+
+<section class="mission-hero" id="mission" aria-labelledby="mission-title">
+  <figure class="mission-art">
+    <img src="assets/roman/roman-first-images-collage-hero.jpg" alt="The seven first images from NASA's Nancy Grace Roman Space Telescope: the Carina Nebula Complex, the Large Magellanic Cloud core, a coronagraph test field, the galaxy Fornax A, the galaxy cluster Abell 3128, the Milky Way core, and the Orion Nebula" fetchpriority="high">
+    <figcaption>Roman first light, released 7 December 2026 (NASA release 26-101). Credit: NASA, Caltech/IPAC, STScI; image processing: Robert Hurt, Alyssa Pagan, Joseph DePasquale, Dario Fadda, Vihang Mehta, Maxime Rizzo, Garreth Ruane and Joon Seo. <a href="https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/" target="_blank" rel="noopener">NASA release &amp; full credits</a></figcaption>
+  </figure>
+  <div class="mission-shade" aria-hidden="true"></div>
+  <div class="mission-copy">
+    <div class="eyebrow">Nancy Grace Roman Space Telescope · Active mission</div>
+    <h1 id="mission-title">Seeing the universe in a single wide glance</h1>
+    <p>Launched 30 August 2026, Roman carries a 300-megapixel Wide Field Instrument whose view is at least 100 times larger than Hubble's — wide enough to measure the light of a billion galaxies, block starlight to photograph planets and planet-forming disks directly, and complete a statistical census of planetary systems in our galaxy. This observatory turns that mission's pipeline into a public, reproducible scan report: every run is signed, every flag explained, every image shown next to its measurement.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="mission-status-title"><span class="badge">Current mission status</span><h2 id="mission-status-title">The mission today — verified milestones</h2>
+<p class="section-intro">Official NASA / STScI record. The OAR pipeline below runs against the same archive the mission publishes: STScI, the Roman Science Operations Center, releases all cloud-hosted Roman data publicly through the Mikulski Archive for Space Telescopes (MAST) with no exclusive-access period.</p>
+<div class="milestones">
+  <article class="milestone"><span>30 Aug 2026</span><strong>Launch</strong><p>Roman launches on its mission to settle essential questions in dark energy, exoplanets and astrophysics.</p></article>
+  <article class="milestone"><span>7 Dec 2026</span><strong>First images</strong><p>Seven first-light fields released at AGU — including a billion-pixel Carina Nebula mosaic built in 9 hours, a 2.5 TB Large Magellanic Cloud core exposure (28 hours, all 8 filters), and a 300-million-star Milky Way core mosaic.</p></article>
+  <article class="milestone"><span>11 Dec 2026</span><strong>Arrival at L2</strong><p>Orbital insertion burn complete; Roman is operating from the Sun–Earth L2 halo orbit.</p></article>
+  <article class="milestone"><span>22 Dec 2026</span><strong>Coronagraph goal</strong><p>The Coronagraph Instrument achieves its key technology goal: cancelling starlight to reveal planets and disks directly.</p></article>
+  <article class="milestone"><span>Archive</span><strong>Public from day one</strong><p>Commissioning data opened at MAST on 8 December 2026. Level 1 within 24 h, Level 2 within 48 h, prompt Level 3 mosaics within 5 days, Level 4 catalogs within 7 days.</p></article>
+  <article class="milestone"><span>Instrument</span><strong>Wide Field Instrument</strong><p>18 H4RG detectors in a 6×3 focal plane: 0.281 deg² per pointing at 0.1″ per pixel, 0.48–2.3 µm across 8 filters plus grism and prism. One Roman image covers a patch of sky larger than the full Moon.</p></article>
+</div>
+<div class="zone-detail"><p><strong>How this site connects to the mission:</strong> Report 01 is the Roman pipeline screen itself — synthetic by default, or one real STScI/MAST observation when the build requests <code>--source-mode live</code>. Reports 02–04 verify the measurement method on real published imagery and catalogue data, in sequence.</p></div>
+</section>
+
+<section class="card" aria-labelledby="sequence-title"><div class="eyebrow">Report sequence</div><h2 id="sequence-title">Four reports, in order</h2>
+<p class="section-intro">Each report carries its own traffic-light flag — green: analysed area with no novelty / no discovery · yellow: object(s) detected with doubts, needing reanalysis for confirmation · red: new object(s) detected, with detailed per-object analysis in that report.</p>
+<div class="sequence">
+  <a href="#scan-report"><span>Report 01</span><strong>Roman telescope scan</strong><small>Signed pipeline screen of one observation: verdict, explored-zone facts, stage timeline, evidence checks and detection statistics.</small></a>
+  <a href="#analysis-title"><span>Report 02</span><strong>Pixel verification</strong><small>The same measurement method run on real telescope images, original next to annotated copy, so every number can be checked against the pixels.</small></a>
+  <a href="#solar-system-title"><span>Report 03 · Scans + 001–009</span><strong>Solar System zone scans</strong><small>Nine sequential zone reports outward from the Sun — Mercury zone scan + 001 through Neptune zone scan + 009 — each with its image pair and measurements.</small></a>
+  <a href="#vigilante-title"><span>Report 04</span><strong>Vigilante field report</strong><small>Catalogue triage of the RA 02h 30m / Dec −05° 15′ field over three nights (10–12 Feb 2027): every catalogued TNO, finder charts, and the awaiting-table state.</small></a>
+</div></section>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
-  <div class="hero-top"><div><div class="eyebrow">Telescope scan report · Synthetic fixture</div>
+  <div class="hero-top"><div><span class="report-kicker">Report 01 · Roman telescope scan</span><div class="eyebrow">Telescope scan report · Synthetic fixture</div>
   <h1 id="report-title">Scan report</h1>
   <p class="hero-sub">What the OAR pipeline found after scanning this (synthetic) observation — verdict, evidence, and every stage it ran, in order.</p></div>
   <span id="page-state" class="connection" role="status" aria-live="polite">Connecting…</span></div>
@@ -317,26 +369,21 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </div>
 <div class="notice" style="margin-top:1rem"><strong>Probability caveat:</strong> object-level probability is <strong>not available (N/A)</strong> for this uncalibrated synthetic payload. The q and p percentages are diagnostics/sentinel values, not the probability that an object is real.</div></section>
 
-<section class="card" aria-labelledby="objects-title"><span class="badge">Real reference imagery · JWST</span><h2 id="objects-title">Objects &amp; suggested follow-up</h2>
-<p class="section-intro">These NASA/JWST images show real astronomical objects and are included as reference examples. They are not Roman observations or detections produced by OAR. Suggestions are illustrative research directions, not automated observing commands.</p>
-<div class="object-grid">
-  <article class="object-card"><figure><img src="assets/astronomy/pillars-of-creation-nasa.jpg" alt="NASA Webb near-infrared view of the Pillars of Creation in the Eagle Nebula" loading="lazy" decoding="async"><figcaption class="image-credit"><a href="https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-image/" target="_blank" rel="noopener">NASA image source &amp; object details</a> · Credit: NASA, ESA, CSA, STScI; image processing: Joseph DePasquale, Anton Koekemoer, Alyssa Pagan (STScI).</figcaption></figure><div class="object-copy"><div class="object-type">Emission nebula · M16</div><h3>Pillars of Creation</h3><p>Star-forming region within the Eagle Nebula, about 6,500 light-years away.</p><p class="suggestion"><strong>Suggested follow-up:</strong> map embedded young-star candidates and compare dust structure across infrared bands.</p><div class="probability"><span>OAR object probability</span><strong>Not calibrated</strong></div></div></article>
-  <article class="object-card"><figure><img src="assets/astronomy/cartwheel-galaxy-nasa.webp" alt="NASA Webb near- and mid-infrared composite of the ring-shaped Cartwheel Galaxy and two companion galaxies" loading="lazy" decoding="async"><figcaption class="image-credit"><a href="https://science.nasa.gov/asset/webb/cartwheel-galaxy-nircam-and-miri-composite-image/" target="_blank" rel="noopener">NASA image source &amp; object details</a> · Credit: NASA, ESA, CSA, STScI, Webb ERO Production Team.</figcaption></figure><div class="object-copy"><div class="object-type">Interacting galaxy · ESO 350-40</div><h3>Cartwheel Galaxy</h3><p>A ring galaxy shaped by a high-speed collision about 500 million light-years away.</p><p class="suggestion"><strong>Suggested follow-up:</strong> compare star-forming clumps and dust between the inner and outer rings.</p><div class="probability"><span>OAR object probability</span><strong>Not calibrated</strong></div></div></article>
-  <article class="object-card"><figure><img src="assets/astronomy/stephans-quintet-nasa.jpg" alt="NASA Webb composite image of Stephan’s Quintet, a compact group of interacting galaxies" loading="lazy" decoding="async"><figcaption class="image-credit"><a href="https://science.nasa.gov/asset/webb/stephans-quintet-nircam-and-miri-composite-image/" target="_blank" rel="noopener">NASA image source &amp; object details</a> · Credit: NASA, ESA, CSA, STScI.</figcaption></figure><div class="object-copy"><div class="object-type">Interacting galaxy group · HCG 92</div><h3>Stephan’s Quintet</h3><p>Four galaxies interact at roughly 290 million light-years; the fifth galaxy in the grouping is foreground.</p><p class="suggestion"><strong>Suggested follow-up:</strong> examine tidal features and shock-heated regions between interacting galaxies.</p><div class="probability"><span>OAR object probability</span><strong>Not calibrated</strong></div></div></article>
-</div></section>
-
-<section class="card" aria-labelledby="analysis-title"><span class="badge">Telescope image analysis</span><h2 id="analysis-title">Images analysed — view the pixels behind the results</h2>
+<section class="card" aria-labelledby="analysis-title"><span class="report-kicker">Report 02 · Pixel verification</span><h2 id="analysis-title">Images analysed — view the pixels behind the results</h2>
 <p><span class="vig-flag yellow" id="telescope-flag" role="status" aria-live="polite">Report flag pending…</span></p>
 <p class="section-intro">The analysis above ran on synthetic detector data. This section runs the same style of measurement directly on real telescope images: the original is shown next to an annotated copy marking the brightest pixel (red) and brightest regions (cyan), with the measured values listed underneath so you can verify every number against the image itself. The last entry is the synthetic detector-1 plane the pipeline actually screened (red box = candidate pixel).</p>
+<div class="zone-detail"><p><strong>Explored zone:</strong> three published reference fields analysed pixel by pixel (see each card for its telescope, instrument and credit), plus the synthetic detector-1 plane screened in Report 01. Measurements are diagnostic — a method verification, not calibrated photometry of these objects.</p></div>
 <div class="analysis-grid" id="telescope-analysis"><p>Loading telescope image analysis…</p></div></section>
 
-<section class="card" aria-labelledby="solar-system-title"><span class="badge">Solar System zone scans</span><h2 id="solar-system-title">Solar System scans — each zone reported in sequence</h2>
+<section class="card" aria-labelledby="solar-system-title"><span class="report-kicker">Report 03 · Solar System zone scans + 001–009</span><h2 id="solar-system-title">Solar System scans — each zone reported in sequence</h2>
 <p><span class="vig-flag yellow" id="solar-flag" role="status" aria-live="polite">Report flag pending…</span></p>
 <p class="section-intro">Scanning outward from the Sun, every analysed zone is reported with a sequential number: <strong>Mercury zone scan + 001</strong>, Venus zone scan + 002, Earth-Moon zone scan + 003, Mars zone scan + 004, Asteroid Belt zone scan + 005, Jupiter zone scan + 006, Saturn zone scan + 007, Uranus zone scan + 008, Neptune zone scan + 009. Each entry shows the real spacecraft photograph next to its annotated copy (red = brightest pixel, cyan = brightest regions) with the pixel measurements listed underneath, so every result can be checked against the image itself. These are diagnostic measurements on published NASA press images, not calibrated science photometry.</p>
+<div class="zone-detail"><p><strong>Explored zone:</strong> the planetary system in heliocentric order, Mercury to Neptune. Each zone card names its spacecraft source image (NASA PIA number), shows the original beside its annotated measurement copy, and lists the pixel statistics underneath — zone by zone, in sequence.</p></div>
 <div class="analysis-grid" id="solar-system-scans"><p>Loading Solar System zone scans…</p></div></section>
 
-<section class="card" aria-labelledby="vigilante-title"><span class="badge">Solar System vigilante instrument</span><h2 id="vigilante-title">Vigilante scan — catalog triage &amp; detection cross-match</h2>
+<section class="card" aria-labelledby="vigilante-title"><span class="report-kicker">Report 04 · Vigilante field report</span><h2 id="vigilante-title">Vigilante scan — catalog triage &amp; detection cross-match</h2>
 <p class="section-intro">A real scanning instrument built from the vigilante process (published in this repository under <code>skills/solar-system-vigilante/</code> and implemented in <code>src/oar/vigilante.py</code>). It queries SkyBoT (IMCCE) ephemerides based on Minor Planet Center / JPL catalogs for your region and nights, lists every catalogued trans-Neptunian object in the cone, and — when you supply a detection table — cross-matches and classifies each of your sources as (a) catalogued, (b) artifact, or (c) follow-up candidate. Nothing is invented: until your table arrives, the instrument reports the catalog-only state and claims no detection.</p>
+<div class="zone-detail"><p><strong>Explored zone:</strong> RA 02h 30m / Dec −05° 15′ (J2000), 1.0° cone, three nights — 10, 11 and 12 February 2027 — observatory 500, magnitude limit V ≤ 24.0, focus on trans-Neptunian objects. Four catalogued Kuiper Belt objects are tracked across the window; finder charts below show the field for each night.</p></div>
 <p class="section-intro" id="vigilante-state">Loading vigilante instrument…</p>
 <p><span class="vig-flag yellow" id="vigilante-flag" role="status" aria-live="polite">Report flag pending…</span></p>
 <p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = analysed area with no novelty / no discovery</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = object(s) detected with doubts, needing reanalysis for confirmation</strong> (indeterminate/artifact sources, or awaiting your detection table) · <strong style="color:var(--bad)">red = new object(s) detected, with detailed per-object analysis in this report</strong> (candidate (c) entries below).</p>
@@ -354,8 +401,18 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <div class="finder-grid" id="vigilante-finders"><p>Loading finder charts…</p></div>
 <p class="meta-line" id="vigilante-meta">Instrument provenance unavailable until the status payload loads.</p></section>
 
-<section class="card"><span class="badge">Synthetic data only</span><h2>Raw status payload</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections. The full signed payload behind the report above:</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section>
-<p class="foot">OAR-24/7 prototype · Static synthetic snapshot refreshed by the Pages workflow · <a href="docs/">Documentation</a></p>
+<section class="card"><span class="badge">Appendix · Signed payload</span><h2>Raw status payload</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections. The full signed payload behind the reports above:</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section>
+<section class="card" aria-labelledby="sources-title"><span class="badge">Official sources</span><h2 id="sources-title">Sources &amp; credits</h2>
+<p class="section-intro">Every mission fact and image on this page comes from an official NASA or STScI source. Image files are versioned in this repository (<code>assets/roman/SOURCES.md</code>) so the build stays offline and reproducible; nothing is hotlinked.</p>
+<div class="fact-grid">
+  <article class="fact"><span>Mission overview</span><strong><a href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA Science — Roman Space Telescope</a></strong><small>Launch 30 August 2026 · 100× Hubble field of view · dark energy, exoplanets, astrophysics</small></article>
+  <article class="fact"><span>First images</span><strong><a href="https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/" target="_blank" rel="noopener">NASA release 26-101 (7 Dec 2026)</a></strong><small>Seven first-light fields · hero collage credit: NASA, Caltech/IPAC, STScI</small></article>
+  <article class="fact"><span>Wide Field Instrument</span><strong><a href="https://science.nasa.gov/mission/roman-space-telescope/wide-field-instrument/" target="_blank" rel="noopener">300-megapixel infrared camera</a></strong><small>18 H4RG detectors · 0.281 deg² · 0.1″/pixel · 0.48–2.3 µm</small></article>
+  <article class="fact"><span>Public archive</span><strong><a href="https://archive.stsci.edu/missions-and-data/roman" target="_blank" rel="noopener">STScI / MAST — Roman</a></strong><small>All Roman data public immediately via MAST · <a href="https://roman-docs.stsci.edu/data-handbook-home/accessing-wfi-data/the-roman-archive-in-mast" target="_blank" rel="noopener">archive handbook</a></small></article>
+  <article class="fact"><span>Mission log</span><strong><a href="https://science.nasa.gov/blogs/roman/" target="_blank" rel="noopener">Roman blog</a></strong><small>L2 arrival 11 Dec 2026 · coronagraph key goal 22 Dec 2026</small></article>
+  <article class="fact"><span>Ephemerides</span><strong>SkyBoT (IMCCE)</strong><small>Minor Planet Center / JPL catalogues via the IMCCE SkyBoT cone search — Report 04</small></article>
+</div></section>
+<p class="foot">OAR-24/7 · Open Roman Observatory · Static snapshot refreshed by the Pages workflow (synthetic by default; live STScI/MAST only when the build requests it) · <a href="docs/">Documentation</a> · <a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></p>
 </main>
 <script>
 const byId = id => document.getElementById(id);
@@ -793,6 +850,11 @@ _check("data_sources" in HOMEPAGE_HTML, "homepage must expose the automatic Roma
 _check("analysed area with no novelty" in HOMEPAGE_HTML, "homepage must state the green flag semantics")
 _check("needing reanalysis for confirmation" in HOMEPAGE_HTML, "homepage must state the yellow flag semantics")
 _check("new object(s) detected, with detailed per-object analysis" in HOMEPAGE_HTML, "homepage must state the red flag semantics")
+_check("assets/roman/roman-first-images-collage-hero.jpg" in HOMEPAGE_HTML, "homepage must show the official Roman first-images mission art")
+_check('id="mission-title"' in HOMEPAGE_HTML, "homepage must include the mission front page")
+_check("Report 01" in HOMEPAGE_HTML and "Report 04" in HOMEPAGE_HTML, "homepage must present the numbered report sequence")
+_check("Objects &amp; suggested follow-up" not in HOMEPAGE_HTML, "out-of-scope standalone object gallery must stay removed")
+_check("assets/astronomy/pillars-of-creation-nasa.jpg" not in HOMEPAGE_HTML, "out-of-scope standalone reference imagery must stay removed")
 
 def _escape_html(text: str) -> str:
     """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""
