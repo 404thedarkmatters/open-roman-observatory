@@ -243,3 +243,60 @@ def test_homepage_time_domain_dark_dashboard_honest_numbers():
                      "14 frames processed", "5.2σ", "GPU Accelerated",
                      "17h45m", "Galactic Bulge"):
         assert invented not in dash_html, invented
+
+
+def test_daily_report_relpath_uses_payload_date():
+    from oar.daily_report import daily_report_relpath
+    assert daily_report_relpath("2027-01-02T02:55:31.993458Z") == \
+        "reports/daily_report_2027-01-02.html"
+    assert daily_report_relpath("not-a-date") == "reports/daily_report.html"
+    assert daily_report_relpath("") == "reports/daily_report.html"
+
+
+def test_daily_report_uses_real_payload_numbers_only():
+    """Automatic daily report: every figure from the payload, source
+    labelled verbatim, and none of the invented mockup/script values."""
+    from oar.cli import build_status_payload
+    from oar.daily_report import render_daily_report
+    from oar.time_domain import build_time_domain_section
+
+    td, _assets = build_time_domain_section()
+    payload = build_status_payload(time_domain=td)
+    report = render_daily_report(payload)
+    assert 'lang="en"' in report
+    # Real payload numbers (seed 2407 simulated sequence).
+    for needle in ("TD-001", "TD-002", "TD-003", "TD-004",
+                   "183.965", "84.778", "71.031",
+                   "61313.2", "61313.55", "8.0σ",
+                   "simulated", "Seeded simulated sequence"):
+        assert needle in report, needle
+    # Invented values from the mockup / pasted fake script must never appear.
+    for invented in ("CAND-042", "CAND-011", "CAND-029", "GB-TDS-07",
+                     "ROMAN_GB_TDS_2027_01_02_S014", "17h 45m", "14 frames",
+                     "5.2σ", "99.4%", "Galactic Bulge", "microlens_like"):
+        assert invented not in report, invented
+    # Relative links resolve from reports/ back to the site root assets.
+    assert "../assets/time-domain/reference.png" in report
+    assert "../status.json" in report
+
+
+def test_build_site_publishes_daily_report(tmp_path):
+    """Every build publishes reports/daily_report_<date>.html, listed in
+    the manifest, and the homepage links to it by payload date."""
+    import json as _json
+    from oar.build_site import main as build_site_main
+
+    build_site_main([str(tmp_path), "--source-commit", "testsha"])
+    status = _json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))
+    date = str(status["generated_at"])[:10]
+    relpath = f"reports/daily_report_{date}.html"
+    report_path = tmp_path / relpath
+    assert report_path.is_file(), relpath
+    report = report_path.read_text(encoding="utf-8")
+    assert "Daily time-domain report" in report
+    assert "TD-002" in report
+    manifest = _json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert relpath in manifest["files"]
+    homepage = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert 'id="td-daily-report-link"' in homepage
+    assert "daily_report_${tdDailyDate}.html" in homepage

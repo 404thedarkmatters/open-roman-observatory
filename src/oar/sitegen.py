@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .daily_report import daily_report_asset
 
 
 def render_docs_page(readme_text: str) -> str:
@@ -114,6 +115,10 @@ def write_site(
     for relative, content in (assets or {}).items():
         _write(relative, content)
     _write("status.json", (json.dumps(status_payload, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    # Automatic daily report rendered from this exact payload (real
+    # numbers only, source labelled as supplied) at reports/daily_report_<date>.html.
+    daily_relpath, daily_bytes = daily_report_asset(status_payload)
+    _write(daily_relpath, daily_bytes)
     _write("docs/index.html", render_docs_page(readme_text).encode("utf-8"))
     _write("index.html", render_homepage().encode("utf-8"))
     manifest = build_manifest(
@@ -359,6 +364,8 @@ nav a:hover{border-color:var(--accent)}
 .td-detail-charts img{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
 .td-detail-charts figcaption{color:var(--muted);font-size:.78rem;margin-top:.4rem;line-height:1.45}
 .td-footbar{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;background:#0d1729;border-top:1px solid #22314f;padding:.6rem 1rem;color:var(--muted);font-size:.8rem}
+.td-footbar a{color:var(--accent);font-weight:700;text-decoration:none}
+.td-footbar a:hover{text-decoration:underline}
 .td-footbar .td-health{color:var(--ok);font-weight:700}
 details summary{color:var(--accent);cursor:pointer}
 pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0a1222;padding:1rem;border-radius:10px;font-size:.85rem}
@@ -583,7 +590,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
     <div id="td-candidate-list"><p>Loading candidates…</p></div>
   </aside>
 </div>
-<div class="td-footbar"><span id="td-footbar-detail">Build-time snapshot — see the raw payload for full provenance.</span><span class="td-health" id="td-health">Source: —</span></div>
+<div class="td-footbar"><span id="td-footbar-detail">Build-time snapshot — see the raw payload for full provenance.</span><a href="reports/daily_report.html" id="td-daily-report-link">Daily report (automatic, from this payload) ↓</a><span class="td-health" id="td-health">Source: —</span></div>
 </div>
 <div class="fact-grid">
   <article class="fact"><span>Frames analysed</span><strong id="td-frames">—</strong><small id="td-frames-detail">Sequence pending</small></article>
@@ -1117,6 +1124,14 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     const tdCands = Array.isArray(td.candidates) ? td.candidates : [];
     const tdReal = tdCands.filter(c => c.classification !== 'artifact');
     byId('td-footbar-detail').textContent = `Processed at build time · ${tdEpochs.n_frames ?? (td.sequence || {}).n_frames ?? '—'} frames · raw ${tdCounts.raw_detections ?? '—'} → kept ${tdCounts.kept_detections ?? '—'} → ${tdReal.length} candidates`;
+    const tdDailyLink = byId('td-daily-report-link');
+    if (tdDailyLink && data.generated_at) {
+      const tdDailyDate = String(data.generated_at).slice(0, 10);
+      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(tdDailyDate)) {
+        tdDailyLink.href = `reports/daily_report_${tdDailyDate}.html`;
+        tdDailyLink.textContent = `Daily report ${tdDailyDate} (automatic, from this payload) ↓`;
+      }
+    }
     byId('td-cand-heading').textContent = `3 · Detected anomalies (${tdReal.length} candidate${tdReal.length === 1 ? '' : 's'})`;
     const tdList = byId('td-candidate-list');
     const tdDetail = byId('td-detail-charts');
@@ -1271,6 +1286,8 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('td-compute').textContent = 'Static snapshot · no live compute on this page';
   byId('td-health').textContent = 'Source: —';
   byId('td-footbar-detail').textContent = 'Build-time snapshot — see the raw payload for full provenance.';
+  const tdDailyReset = byId('td-daily-report-link');
+  if (tdDailyReset) { tdDailyReset.removeAttribute('href'); tdDailyReset.textContent = 'Daily report unavailable — status payload unavailable.'; }
   byId('td-candidate-list').textContent = 'Status payload unavailable.';
   byId('td-detail-charts').textContent = 'Status payload unavailable.';
   byId('td-detail-title').textContent = 'Candidate detail — light curve & trajectory';
