@@ -1,8 +1,9 @@
-"""Pixel-level analysis of real telescope images.
+"""Pixel-level analysis of real Roman telescope fields.
 
 This module runs a transparent, deterministic image stage over actual
-telescope imagery files (the public NASA/JWST reference images bundled in
-``assets/astronomy/``): robust background estimation (median/MAD), a
+Roman Wide Field Instrument fields (the official NASA/STScI Roman
+first-image fields bundled in ``assets/roman-fields/``): robust background
+estimation (median/MAD), a
 5-sigma-equivalent detection threshold on 3x3-smoothed luminance, peak and
 brightest-region localisation, per-channel statistics, and SHA-256 file
 provenance. It also renders annotated copies of each image with the peak
@@ -28,31 +29,58 @@ IMAGE_ANALYSIS_VERSION = "oar-image-analysis-v1"
 # Public-archive telescope images bundled with the site, with provenance.
 TELESCOPE_IMAGES = (
     {
-        "image_id": "pillars-of-creation",
-        "file_name": "pillars-of-creation-nasa.jpg",
-        "title": "Pillars of Creation (M16)",
-        "telescope": "James Webb Space Telescope (JWST)",
-        "instrument": "NIRCam",
-        "credit": "NASA, ESA, CSA, STScI",
-        "source_url": "https://science.nasa.gov/asset/webb/pillars-of-creation-nircam-image/",
+        "image_id": "carina-nebula-complex",
+        "file_name": "carina-nebula-complex-roman.jpg",
+        "title": "Carina Nebula Complex — Roman Galactic Plane preview field",
+        "telescope": "Nancy Grace Roman Space Telescope",
+        "instrument": "Wide Field Instrument (WFI)",
+        "credit": "NASA, STScI, Caltech/IPAC",
+        "source_url": "https://science.nasa.gov/asset/roman/carina-nebula-complex/",
     },
     {
-        "image_id": "cartwheel-galaxy",
-        "file_name": "cartwheel-galaxy-nasa.webp",
-        "title": "Cartwheel Galaxy (ESO 350-40)",
-        "telescope": "James Webb Space Telescope (JWST)",
-        "instrument": "NIRCam + MIRI composite",
-        "credit": "NASA, ESA, CSA, STScI, Webb ERO Production Team",
-        "source_url": "https://science.nasa.gov/asset/webb/cartwheel-galaxy-nircam-and-miri-composite-image/",
+        "image_id": "large-magellanic-cloud-core",
+        "file_name": "large-magellanic-cloud-core-roman.jpg",
+        "title": "Large Magellanic Cloud core — Roman calibration field",
+        "telescope": "Nancy Grace Roman Space Telescope",
+        "instrument": "Wide Field Instrument (WFI)",
+        "credit": "NASA, STScI, Caltech/IPAC",
+        "source_url": "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-captures-oddball-stars-blinking-in-large-magellanic-cloud/",
     },
     {
-        "image_id": "stephans-quintet",
-        "file_name": "stephans-quintet-nasa.jpg",
-        "title": "Stephan's Quintet (HCG 92)",
-        "telescope": "James Webb Space Telescope (JWST)",
-        "instrument": "NIRCam + MIRI composite",
-        "credit": "NASA, ESA, CSA, STScI",
-        "source_url": "https://science.nasa.gov/asset/webb/stephans-quintet-nasa.jpg/",
+        "image_id": "fornax-a-galaxy",
+        "file_name": "fornax-a-galaxy-roman.jpg",
+        "title": "Fornax A galaxy pair (NGC 1316/1317) — Roman deep field",
+        "telescope": "Nancy Grace Roman Space Telescope",
+        "instrument": "Wide Field Instrument (WFI)",
+        "credit": "NASA, STScI, Caltech/IPAC",
+        "source_url": "https://science.nasa.gov/asset/roman/fornax-a/",
+    },
+    {
+        "image_id": "abell-3128-cluster",
+        "file_name": "abell-3128-cluster-roman.jpg",
+        "title": "Abell 3128 galaxy cluster — Roman deep field",
+        "telescope": "Nancy Grace Roman Space Telescope",
+        "instrument": "Wide Field Instrument (WFI)",
+        "credit": "NASA, STScI, Caltech/IPAC",
+        "source_url": "https://science.nasa.gov/asset/roman/abell-3128/",
+    },
+    {
+        "image_id": "milky-way-core",
+        "file_name": "milky-way-core-roman.jpg",
+        "title": "Milky Way core — Roman Galactic Bulge survey preview",
+        "telescope": "Nancy Grace Roman Space Telescope",
+        "instrument": "Wide Field Instrument (WFI)",
+        "credit": "NASA, STScI, Caltech/IPAC",
+        "source_url": "https://science.nasa.gov/asset/roman/galactic-center/",
+    },
+    {
+        "image_id": "orion-nebula",
+        "file_name": "orion-nebula-roman.jpg",
+        "title": "Orion Nebula (M42) — Roman nearby star-forming field",
+        "telescope": "Nancy Grace Roman Space Telescope",
+        "instrument": "Wide Field Instrument (WFI)",
+        "credit": "NASA, STScI, Caltech/IPAC",
+        "source_url": "https://science.nasa.gov/asset/roman/orion-nebula/",
     },
 )
 
@@ -184,7 +212,7 @@ def analyze_telescope_image_file(path: Path, *, image_id: str, title: str,
         "instrument": instrument,
         "credit": credit,
         "source_url": source_url,
-        "image_url": f"assets/astronomy/{Path(path).name}",
+        "image_url": f"assets/roman-fields/{Path(path).name}",
         "annotated_url": f"assets/analysis/{image_id}-annotated.jpg",
         "file_sha256": _sha256(raw),
         "format": image.format or Path(path).suffix.lstrip(".").upper(),

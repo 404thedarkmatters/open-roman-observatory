@@ -112,6 +112,8 @@ def test_homepage_labels_synthetic_and_trusts_declared_source_mode():
     assert "assets/astronomy/pillars-of-creation-nasa.jpg" not in homepage
     assert "assets/astronomy/cartwheel-galaxy-nasa.webp" not in homepage
     assert "assets/astronomy/stephans-quintet-nasa.jpg" not in homepage
+    assert "Pillars of Creation" not in homepage
+    assert "James Webb" not in homepage
     # Telescope scan-report design: verdict hero, report text, observation
     # facts, stage timeline, evidence checks, and statistics sections.
     assert "Scan report" in homepage
@@ -296,10 +298,10 @@ def test_telescope_image_analysis_runs_on_real_image_pixels():
 
     from oar.image_analysis import build_telescope_image_analysis
 
-    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "astronomy"
+    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "roman-fields"
     entries, asset_bytes = build_telescope_image_analysis(assets_dir)
     real = [e for e in entries if e["kind"] == "real_telescope_image"]
-    assert len(real) == 3
+    assert len(real) == 6
     for entry in real:
         source = assets_dir / Path(entry["image_url"]).name
         assert entry["file_sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
@@ -312,7 +314,12 @@ def test_telescope_image_analysis_runs_on_real_image_pixels():
             entry["background_median_dn"] + 5 * entry["background_mad_sigma_dn"], abs=0.01)
         assert 0 <= entry["peak_position_px"]["x"] < image.width
         assert 0 <= entry["peak_position_px"]["y"] < image.height
-        assert 0 < entry["bright_pixel_fraction"] < 1
+        # Dense Roman fields (Carina, Milky Way core) can push the
+        # median+5*MAD threshold above every smoothed pixel: bright
+        # fraction 0.0 is then the honest degenerate result, not a bug.
+        assert 0 <= entry["bright_pixel_fraction"] < 1
+        if entry["peak_smoothed_dn"] > entry["detection_threshold_dn"]:
+            assert entry["bright_pixel_fraction"] > 0
         assert len(entry["brightest_regions"]) == 3
         assert entry["metrics"]
         # Annotated copy exists, decodes as an image of the same size, and
@@ -328,7 +335,7 @@ def test_telescope_image_analysis_includes_screened_detector_plane():
 
     from oar.image_analysis import build_telescope_image_analysis
 
-    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "astronomy"
+    assets_dir = Path(__file__).resolve().parents[1] / "assets" / "roman-fields"
     entries, asset_bytes = build_telescope_image_analysis(assets_dir, seed=2407)
     planes = [e for e in entries if e["kind"] == "synthetic_detector_plane"]
     assert len(planes) == 1
@@ -371,7 +378,7 @@ def test_build_site_publishes_annotated_images_and_payload(tmp_path):
     build_site_main([str(out), "--source-commit", "testsha"])
     status = json.loads((out / "status.json").read_text(encoding="utf-8"))
     images = status["telescope_images"]
-    assert [e["kind"] for e in images].count("real_telescope_image") == 3
+    assert [e["kind"] for e in images].count("real_telescope_image") == 6
     for entry in images:
         assert (out / entry["annotated_url"]).is_file(), entry["annotated_url"]
         if entry["kind"] == "real_telescope_image":
@@ -953,6 +960,8 @@ def test_homepage_tabs_and_study_charts():
     assert "awaiting table" not in homepage.lower()
     assert "official Roman web" in homepage
     assert "Sky-watch scan" in homepage
+    assert "Roman Galactic" in homepage or "Roman WFI" in homepage or "Carina Nebula" in homepage
+    assert "Pillars of Creation" not in homepage
     # Docs page carries the new name too (backlink text preserved).
     doc = render_docs_page("# T\n")
     assert "Roman Watch documentation" in doc
