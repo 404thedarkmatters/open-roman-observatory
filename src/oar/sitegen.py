@@ -365,13 +365,14 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <div class="zone-detail"><p><strong>How this site connects to the mission:</strong> Report 01 is the Roman pipeline screen itself — synthetic by default, or one real STScI/MAST observation when the build requests <code>--source-mode live</code>. Reports 02–04 verify the measurement method on real published imagery and catalogue data, in sequence.</p></div>
 </section>
 
-<section class="card" aria-labelledby="sequence-title"><div class="eyebrow">Report sequence</div><h2 id="sequence-title">Four reports, in order</h2>
+<section class="card" aria-labelledby="sequence-title"><div class="eyebrow">Report sequence</div><h2 id="sequence-title">Five reports, in order</h2>
 <p class="section-intro">Each report carries its own traffic-light flag — green: analysed area with no novelty / no discovery · yellow: object(s) detected with doubts, needing reanalysis for confirmation · red: new object(s) detected, with detailed per-object analysis in that report.</p>
 <div class="sequence">
   <a href="#scan-report"><span>Report 01</span><strong>Roman telescope scan</strong><small>Signed pipeline screen of one observation: verdict, explored-zone facts, stage timeline, evidence checks and detection statistics.</small></a>
   <a href="#analysis-title"><span>Report 02</span><strong>Pixel verification</strong><small>The same measurement method run on real telescope images, original next to annotated copy, so every number can be checked against the pixels.</small></a>
   <a href="#solar-system-title"><span>Report 03 · Scans + 001–009</span><strong>Solar System zone scans</strong><small>Nine sequential zone reports outward from the Sun — Mercury zone scan + 001 through Neptune zone scan + 009 — each with its image pair and measurements.</small></a>
   <a href="#vigilante-title"><span>Report 04</span><strong>Vigilante field report</strong><small>Catalogue triage of the RA 02h 30m / Dec −05° 15′ field over three nights (10–12 Feb 2027): every catalogued TNO and finder charts, built from official catalogue data.</small></a>
+  <a href="#time-domain-title"><span>Report 05</span><strong>Time-domain pipeline</strong><small>Repeated-field sequence analysis: MAST search, astrometric alignment, difference imaging, anomaly detection and noise filtering — with an animated subtraction GIF and candidate light curves.</small></a>
 </div></section>
 </div>
 
@@ -380,7 +381,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <p class="section-intro">Roman Watch follows two missions at once: NASA's Nancy Grace Roman Space Telescope — the observatory whose pipeline we implement — and our own scan missions built on top of it. The Image Reports tab carries the detailed findings of each.</p>
 <div class="mission-split">
   <article class="mission-box"><div class="eyebrow">Mission A · NASA</div><h3>The Roman mission</h3><p>Launched 30 August 2026, Roman is settling essential questions in dark energy, exoplanets and astrophysics with a 300-megapixel Wide Field Instrument (18 H4RG detectors, 0.281 deg², 0.1″/pixel, 0.48–2.3 µm) and a Coronagraph Instrument that blocks starlight to image planets directly. It reached L2 on 11 December 2026, released its first images on 7 December 2026, and publishes all data immediately through STScI/MAST.</p><p><a href="#mission-status-title">Mission milestones ↓</a> · <a href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA mission page</a></p></article>
-  <article class="mission-box"><div class="eyebrow">Mission B · Ours</div><h3>Our scan missions</h3><p><strong>Report 01</strong> screens one Roman observation through the signed pipeline. <strong>Report 03</strong> scans the Solar System zone by zone, Mercury + 001 to Neptune + 009. <strong>Report 04</strong> keeps sky-watch over one deep field (RA 02h 30m / Dec −05° 15′, 10–12 Feb 2027) using SkyBoT/MPC catalogue data from official sources — catalogued, artifact, or candidate, never invented.</p><p><a href="#scan-report">Report 01 ↓</a> · <a href="#solar-system-title">Report 03 ↓</a> · <a href="#vigilante-title">Report 04 ↓</a></p></article>
+  <article class="mission-box"><div class="eyebrow">Mission B · Ours</div><h3>Our scan missions</h3><p><strong>Report 01</strong> screens one Roman observation through the signed pipeline. <strong>Report 03</strong> scans the Solar System zone by zone, Mercury + 001 to Neptune + 009. <strong>Report 04</strong> keeps sky-watch over one deep field (RA 02h 30m / Dec −05° 15′, 10–12 Feb 2027) using SkyBoT/MPC catalogue data from official sources — catalogued, artifact, or candidate, never invented. <strong>Report 05</strong> is the time-domain core: repeated observations of one field through MAST, aligned and subtracted frame by frame to hunt anomalies and moving objects.</p><p><a href="#scan-report">Report 01 ↓</a> · <a href="#solar-system-title">Report 03 ↓</a> · <a href="#vigilante-title">Report 04 ↓</a> · <a href="#time-domain-title">Report 05 ↓</a></p></article>
 </div></section>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
@@ -445,6 +446,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
   <button type="button" class="subtab-btn" role="tab" id="subtab-telescope" aria-selected="true" aria-controls="subpanel-telescope" data-subtab="telescope">Report 02 · Telescope images</button>
   <button type="button" class="subtab-btn" role="tab" id="subtab-solar" aria-selected="false" aria-controls="subpanel-solar" data-subtab="solar">Report 03 · Solar System zones</button>
   <button type="button" class="subtab-btn" role="tab" id="subtab-vigilante" aria-selected="false" aria-controls="subpanel-vigilante" data-subtab="vigilante">Report 04 · Sky-watch field</button>
+  <button type="button" class="subtab-btn" role="tab" id="subtab-time-domain" aria-selected="false" aria-controls="subpanel-time-domain" data-subtab="time-domain">Report 05 · Time-domain pipeline</button>
 </div></section>
 <div class="subpanel" role="tabpanel" id="subpanel-telescope" aria-labelledby="subtab-telescope">
 
@@ -484,6 +486,25 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <div class="finder-grid" id="vigilante-finders"><p>Loading finder charts…</p></div>
 <p class="meta-line" id="vigilante-meta">Instrument provenance unavailable until the status payload loads.</p></section>
 </div>
+<div class="subpanel" role="tabpanel" id="subpanel-time-domain" aria-labelledby="subtab-time-domain" hidden>
+
+<section class="card" aria-labelledby="time-domain-title"><span class="report-kicker">Report 05 · Time-domain sequence pipeline</span><h2 id="time-domain-title">Time-domain scan — anomalies and moving objects in a repeated field</h2>
+<p><span class="vig-flag yellow" id="time-domain-flag" role="status" aria-live="polite">Report flag pending…</span></p>
+<p class="section-intro">This is the project core: a full time-domain pipeline over a <strong>sequence of repeated observations of the same sky field</strong>. Stage 1 searches STScI/MAST (``astroquery.mast``) for repeated observations of one field — Roman WFI focus, with simulated equivalents for reproducible tests. Stage 2 aligns the frames astrometrically (WCS via ``reproject`` when available; bright-star centroid matching otherwise) so fixed stars land on the same pixels. Stage 3 subtracts a median reference with OIS-style flux/PSF matching, isolating only what changed. Stage 4 detects anomalies in the difference pixels — fixed-position brightenings (microlens/flash-like) and moving objects, including non-linear accelerating trajectories. Stage 5 vetoes cosmic rays and hot pixels. The animated GIF below plays the pixel subtraction frame by frame; each candidate carries its light curve.</p>
+<div class="zone-detail"><p><strong>Explored zone:</strong> one repeated field, eight epochs. By default the build runs the seeded, labelled simulated sequence (60 fixed stars, one planted flash, one linear mover, one accelerating mover, plus planted cosmic rays and hot pixels) so recovery can be measured against known truth. Real MAST sequences are opt-in (``--time-domain-live`` metadata search; FITS pixels only when explicitly downloaded) — simulated candidates are never upgraded to a discovery.</p></div>
+<p class="section-intro" id="time-domain-state">Loading time-domain pipeline report…</p>
+<div class="fact-grid">
+  <article class="fact"><span>Frames analysed</span><strong id="td-frames">—</strong><small id="td-frames-detail">Sequence pending</small></article>
+  <article class="fact"><span>Raw detections</span><strong id="td-raw">—</strong><small id="td-raw-detail">Before noise filtering</small></article>
+  <article class="fact"><span>Noise vetoed</span><strong id="td-vetoed">—</strong><small id="td-vetoed-detail">Cosmic rays + hot pixels + residuals</small></article>
+  <article class="fact"><span>Candidates</span><strong id="td-candidates">—</strong><small id="td-candidates-detail">Fixed / linear / accelerating</small></article>
+</div>
+<figure><img id="td-gif" alt="Animated GIF of the difference-imaging subtraction across the sequence" loading="lazy" decoding="async"><figcaption><strong>Pixel subtraction, frame by frame</strong> — median reference removed (OIS-style flux/kernel match); fixed stars cancel, changes remain.</figcaption></figure>
+<h3 style="margin-top:1.2rem">Candidates — detailed per-object analysis</h3>
+<div class="vig-table" id="time-domain-candidates"><p>Loading candidates…</p></div>
+<div class="finder-grid" id="time-domain-lightcurves"><p>Loading light curves…</p></div>
+<p class="meta-line" id="time-domain-meta">Instrument provenance unavailable until the status payload loads.</p></section>
+</div>
 </div>
 
 <section class="card"><span class="badge">Appendix · Signed payload</span><h2>Raw status payload</h2><p>This demonstration does not monitor MAST, represent real Roman observations, or report validated scientific detections. The full signed payload behind the reports above:</p><details><summary>Inspect the raw status payload</summary><pre id="status">Loading synthetic status…</pre></details></section>
@@ -507,7 +528,7 @@ const percent = value => typeof value === 'number' && Number.isFinite(value) ? `
 const num = (value, digits=2) => typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—';
 const barWidth = value => typeof value === 'number' && Number.isFinite(value) ? `${Math.max(0, Math.min(100, value * 100))}%` : '0%';
 const tabNames = ['project', 'missions', 'images'];
-const subtabNames = ['telescope', 'solar', 'vigilante'];
+const subtabNames = ['telescope', 'solar', 'vigilante', 'time-domain'];
 const selectTab = name => {
   tabNames.forEach(key => {
     const btn = byId(`tab-${key}`);
@@ -531,6 +552,7 @@ const routeForHash = hash => {
   if (['analysis-title', 'telescope-analysis'].includes(target)) return ['images', 'telescope'];
   if (['solar-system-title', 'solar-system-scans'].includes(target)) return ['images', 'solar'];
   if (['vigilante-title', 'vigilante-triage', 'vigilante-finders'].includes(target)) return ['images', 'vigilante'];
+  if (['time-domain-title', 'time-domain-candidates', 'time-domain-lightcurves'].includes(target)) return ['images', 'time-domain'];
   if (target === 'image-reports' || target === 'image-reports-title') return ['images', null];
   if (['scan-report', 'report-title', 'obs-title', 'timeline-title', 'checks-title', 'stats-title'].includes(target)) return ['missions', null];
   if (['missions', 'missions-title'].includes(target)) return ['missions', null];
@@ -828,6 +850,30 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   // Solar System vigilante instrument: catalog triage + detection cross-match
   const vigilante = data.vigilante || null;
   const vigState = byId('vigilante-state');
+  // Shared table builder (used by the vigilante and time-domain reports).
+  const makeTable = (rows, cols) => {
+    const wrap = document.createElement('div');
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    cols.forEach(col => {
+      const th = document.createElement('th'); th.textContent = col.label; headRow.append(th);
+    });
+    thead.append(headRow);
+    const tbody = document.createElement('tbody');
+    rows.forEach(row => {
+      const tr = document.createElement('tr');
+      cols.forEach(col => {
+        const td = document.createElement('td');
+        td.textContent = col.value(row);
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    wrap.append(table);
+    return wrap;
+  };
   if (vigilante) {
     const summary = vigilante.search_summary || {};
     const triage = Array.isArray(vigilante.catalog_tno_triage) ? vigilante.catalog_tno_triage : [];
@@ -845,29 +891,6 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     byId('vig-det-detail').textContent = vigilante.state === 'user_table_received'
       ? `(a) catalogued ${counts.catalogued_a ?? 0} · (c) candidate ${counts.candidate_c ?? 0} · indeterminate ${counts.indeterminate ?? 0}`
       : 'No new source claimed — catalogue positions only';
-    const makeTable = (rows, cols) => {
-      const wrap = document.createElement('div');
-      const table = document.createElement('table');
-      const thead = document.createElement('thead');
-      const headRow = document.createElement('tr');
-      cols.forEach(col => {
-        const th = document.createElement('th'); th.textContent = col.label; headRow.append(th);
-      });
-      thead.append(headRow);
-      const tbody = document.createElement('tbody');
-      rows.forEach(row => {
-        const tr = document.createElement('tr');
-        cols.forEach(col => {
-          const td = document.createElement('td');
-          td.textContent = col.value(row);
-          tr.append(td);
-        });
-        tbody.append(tr);
-      });
-      table.append(thead, tbody);
-      wrap.append(table);
-      return wrap;
-    };
     const triageBox = byId('vigilante-triage');
     if (triage.length) {
       triageBox.replaceChildren(makeTable(triage, [
@@ -944,6 +967,68 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   } else {
     vigState.textContent = 'No sky-watch field report supplied in this payload.';
   }
+  // Time-domain sequence pipeline: alignment, difference imaging,
+  // anomaly candidates (fixed brightening / linear / accelerating),
+  // subtraction GIF and light curves.
+  const td = data.time_domain || null;
+  const tdState = byId('time-domain-state');
+  if (td) {
+    const tdCounts = td.counts || {};
+    const tdNoise = (td.stages || {}).noise_filter || {};
+    tdState.textContent = td.source === 'live_metadata_only'
+      ? 'Real MAST repeated-field metadata loaded; pixel stages run on the seeded simulated sequence until FITS products are explicitly downloaded.'
+      : 'Seeded simulated sequence: every candidate below is measured by the same five stages that run on real MAST sequences — recovery against planted truth is exact, and no discovery is claimed.';
+    byId('td-frames').textContent = String(tdCounts.tracklets != null ? (td.sequence || {}).n_frames ?? '—' : '—');
+    byId('td-frames-detail').textContent = `${td.sequence ? td.sequence.n_frames : '—'} epochs · ${td.sequence && td.sequence.shape_px ? td.sequence.shape_px.join('×') : '—'} px · ${(td.stages || {}).alignment ? (td.stages.alignment.method || '').split(' ')[0] : '—'}`;
+    byId('td-raw').textContent = String(tdCounts.raw_detections ?? '—');
+    byId('td-raw-detail').textContent = `kept ${tdCounts.kept_detections ?? '—'} after filtering`;
+    byId('td-vetoed').textContent = String((tdNoise.cosmic_rays_vetoed || 0) + (tdNoise.hot_pixels_vetoed || 0) + (tdNoise.repeated_residuals_vetoed || 0));
+    byId('td-vetoed-detail').textContent = `CR ${tdNoise.cosmic_rays_vetoed ?? '—'} · hot ${tdNoise.hot_pixels_vetoed ?? '—'} · residuals ${tdNoise.repeated_residuals_vetoed ?? '—'}`;
+    byId('td-candidates').textContent = String(tdCounts.candidates ?? '—');
+    byId('td-candidates-detail').textContent = `fixed ${tdCounts.fixed_brightening ?? 0} · linear ${tdCounts.linear_movers ?? 0} · accelerating ${tdCounts.accelerating_movers ?? 0}`;
+    const gifEl = byId('td-gif');
+    if (td.difference_gif) { gifEl.src = td.difference_gif; } else { gifEl.removeAttribute('src'); }
+    const tdCands = Array.isArray(td.candidates) ? td.candidates : [];
+    const tdBox = byId('time-domain-candidates');
+    if (tdCands.length) {
+      tdBox.replaceChildren(makeTable(tdCands, [
+        {label: 'Candidate', value: r => `${r.candidate_id || '—'} · ${r.classification || ''}`},
+        {label: 'Hypothesis', value: r => String(r.hypothesis || '—')},
+        {label: 'Detections', value: r => String(r.n_detections ?? '—')},
+        {label: 'Peak SNR', value: r => String(r.peak_snr ?? '—')},
+        {label: 'Velocity px/day (row, col)', value: r => Array.isArray(r.velocity_px_per_day) ? r.velocity_px_per_day.join(', ') : '—'},
+        {label: 'Acceleration px/day²', value: r => Array.isArray(r.acceleration_px_per_day2) ? r.acceleration_px_per_day2.join(', ') : '—'},
+        {label: 'First position px', value: r => r.first_position_px ? `${num(r.first_position_px.row, 1)}, ${num(r.first_position_px.col, 1)}` : '—'},
+      ]));
+    } else {
+      tdBox.textContent = 'No candidate survived alignment, subtraction and noise filtering.';
+    }
+    const lcBox = byId('time-domain-lightcurves');
+    const lcCands = tdCands.filter(c => c.light_curve_image && c.classification !== 'artifact');
+    if (lcCands.length) {
+      lcBox.replaceChildren(...lcCands.map(cand => {
+        const figure = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = cand.light_curve_image; img.alt = `Light curve of ${cand.candidate_id}`; img.loading = 'lazy'; img.decoding = 'async';
+        const cap = document.createElement('figcaption');
+        const strong = document.createElement('strong');
+        strong.textContent = `${cand.candidate_id} · ${cand.classification} — difference flux vs frame`;
+        cap.append(strong);
+        figure.append(img, cap);
+        return figure;
+      }));
+    } else {
+      lcBox.textContent = 'No light curves supplied in this payload.';
+    }
+    const tdFlag = td.report_flag || {};
+    const tdFlagEl = byId('time-domain-flag');
+    const tdLevel = ['green', 'yellow', 'red'].includes(tdFlag.level) ? tdFlag.level : 'yellow';
+    tdFlagEl.className = `vig-flag ${tdLevel}`;
+    tdFlagEl.textContent = tdFlag.label ? `${tdFlag.label} — ${tdFlag.meaning || ''}` : 'Report flag unavailable.';
+    byId('time-domain-meta').textContent = `Time-domain instrument ${td.instrument || 'oar-time-domain'} ${td.instrument_version || ''} · source ${td.source || '—'} · ${td.limitations || ''}`;
+  } else {
+    tdState.textContent = 'No time-domain pipeline report supplied in this payload.';
+  }
   statusEl.textContent = JSON.stringify(data, null, 2);
 }).catch(() => {
   byId('page-state').textContent = 'STATUS UNAVAILABLE';
@@ -984,6 +1069,20 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('vig-det-count').textContent = '—';
   byId('vig-det-detail').textContent = 'Status payload unavailable.';
   byId('vigilante-meta').textContent = 'Instrument provenance unavailable.';
+  byId('time-domain-state').textContent = 'STATUS UNAVAILABLE — time-domain report could not load status.json.';
+  byId('time-domain-candidates').textContent = 'Status payload unavailable.';
+  byId('time-domain-lightcurves').textContent = 'Status payload unavailable.';
+  byId('td-frames').textContent = '—';
+  byId('td-frames-detail').textContent = 'Sequence unavailable';
+  byId('td-raw').textContent = '—';
+  byId('td-raw-detail').textContent = 'Status payload unavailable.';
+  byId('td-vetoed').textContent = '—';
+  byId('td-vetoed-detail').textContent = 'Status payload unavailable.';
+  byId('td-candidates').textContent = '—';
+  byId('td-candidates-detail').textContent = 'Status payload unavailable.';
+  byId('time-domain-meta').textContent = 'Instrument provenance unavailable.';
+  byId('time-domain-flag').className = 'vig-flag yellow';
+  byId('time-domain-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
   byId('vigilante-flag').className = 'vig-flag yellow';
   byId('vigilante-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
   byId('roman-flag').className = 'vig-flag yellow';
@@ -1034,7 +1133,9 @@ _check("assets/astronomy/pillars-of-creation-nasa.jpg" not in HOMEPAGE_HTML, "ou
 _check("Roman Watch" in HOMEPAGE_HTML and "Roman Watch · Open Roman Observatory" in HOMEPAGE_HTML, "homepage must carry the Roman Watch name/title")
 _check("Real data need not be live to be real" in HOMEPAGE_HTML, "homepage must state that real published data need not be live")
 _check("id=\"panel-project\"" in HOMEPAGE_HTML and "id=\"panel-missions\"" in HOMEPAGE_HTML and "id=\"panel-images\"" in HOMEPAGE_HTML, "homepage must include the three main tabs")
-_check("id=\"subpanel-telescope\"" in HOMEPAGE_HTML and "id=\"subpanel-solar\"" in HOMEPAGE_HTML and "id=\"subpanel-vigilante\"" in HOMEPAGE_HTML, "homepage must include the image-report subtabs")
+_check("id=\"subpanel-telescope\"" in HOMEPAGE_HTML and "id=\"subpanel-solar\"" in HOMEPAGE_HTML and "id=\"subpanel-vigilante\"" in HOMEPAGE_HTML and "id=\"subpanel-time-domain\"" in HOMEPAGE_HTML, "homepage must include the image-report subtabs")
+_check("data.time_domain" in HOMEPAGE_HTML and "time-domain-title" in HOMEPAGE_HTML and "time-domain-flag" in HOMEPAGE_HTML, "homepage must render the time-domain pipeline report from the payload")
+_check("difference_gif" in HOMEPAGE_HTML and "light_curve_image" in HOMEPAGE_HTML, "homepage must show the subtraction GIF and candidate light curves")
 _check("studyChart" in HOMEPAGE_HTML and "background_median_dn" in HOMEPAGE_HTML and "peak_smoothed_dn" in HOMEPAGE_HTML, "homepage must build study charts from measured payload fields")
 _check("selectTab" in HOMEPAGE_HTML and "selectSubtab" in HOMEPAGE_HTML, "homepage must wire tab switching in JavaScript")
 _check("detection table" not in HOMEPAGE_HTML and "awaiting table" not in HOMEPAGE_HTML and "your detection" not in HOMEPAGE_HTML.lower(), "homepage must not imply a missing user detection table")

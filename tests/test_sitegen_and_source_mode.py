@@ -923,19 +923,21 @@ def test_homepage_tabs_and_study_charts():
     assert 'id="panel-images" aria-labelledby="tab-images" hidden' in homepage
     # Image-report subtabs: telescope visible, solar/vigilante hidden.
     for component in (
-        'id="subtab-telescope"', 'id="subtab-solar"', 'id="subtab-vigilante"',
-        'data-subtab="telescope"', 'data-subtab="solar"', 'data-subtab="vigilante"',
-        'id="subpanel-telescope"', 'id="subpanel-solar"', 'id="subpanel-vigilante"',
+        'id="subtab-telescope"', 'id="subtab-solar"', 'id="subtab-vigilante"', 'id="subtab-time-domain"',
+        'data-subtab="telescope"', 'data-subtab="solar"', 'data-subtab="vigilante"', 'data-subtab="time-domain"',
+        'id="subpanel-telescope"', 'id="subpanel-solar"', 'id="subpanel-vigilante"', 'id="subpanel-time-domain"',
     ):
         assert component in homepage, component
     assert 'id="subpanel-solar" aria-labelledby="subtab-solar" hidden' in homepage
     assert 'id="subpanel-vigilante" aria-labelledby="subtab-vigilante" hidden' in homepage
+    assert 'id="subpanel-time-domain" aria-labelledby="subtab-time-domain" hidden' in homepage
     # Panel contents are in the right tabs (order-based).
     i = homepage.index
     assert i('id="panel-missions"') < i('id="stats-title"') < i('id="panel-images"')
     assert i('id="subpanel-telescope"') < i('id="analysis-title"') < i('id="subpanel-solar"')
     assert i('id="subpanel-solar"') < i('id="solar-system-title"') < i('id="subpanel-vigilante"')
-    assert i('id="subpanel-vigilante"') < i('id="vigilante-title"') < i('Appendix')
+    assert i('id="subpanel-vigilante"') < i('id="vigilante-title"') < i('id="subpanel-time-domain"')
+    assert i('id="subpanel-time-domain"') < i('id="time-domain-title"') < i('Appendix')
     # Tab JS: switching, keyboard arrows, hash deep-link routing.
     for component in (
         "selectTab", "selectSubtab", "routeForHash", "applyRoute",
