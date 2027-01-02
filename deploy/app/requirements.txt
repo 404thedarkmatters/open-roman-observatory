@@ -5,7 +5,7 @@ pydantic>=2.7,<3
 
 # Banco / fila
 psycopg2-binary>=2.9
-redis>=5.0
+redis>=8.2.1
 
 # Pipeline de astronomia (mesma stack do Report 05 já validada)
 numpy>=1.26
