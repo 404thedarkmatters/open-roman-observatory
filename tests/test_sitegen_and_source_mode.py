@@ -887,3 +887,72 @@ def test_homepage_labels_live_mast_payload():
     js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
     assert js_ids <= html_ids
     assert "innerHTML" not in homepage
+
+
+def test_homepage_tabs_and_study_charts():
+    """Roman Watch tabs (Project Details / Our Missions / Image Reports with
+    Report 02-04 subtabs), the real!=live notice, and payload-driven study
+    charts in both image builders. Rendering stays textContent-only."""
+    homepage = render_homepage()
+    # Name/title + honest-data notice (user wording: real published data
+    # need not be live; analyses are auditable, not a simulation).
+    assert "<title>Roman Watch" in homepage
+    assert "Roman Watch · Open Roman Observatory" in homepage
+    assert "Real data need not be live to be real" in homepage
+    assert "auditable measurement techniques" in homepage
+    assert "This is measurement, not simulation." in homepage
+    assert "Synthetic demonstration" in homepage
+    assert "not live Roman telemetry" in homepage
+    # Three main tabs + panels; missions/images start hidden, project visible.
+    for component in (
+        'id="tab-project"', 'id="tab-missions"', 'id="tab-images"',
+        'data-tab="project"', 'data-tab="missions"', 'data-tab="images"',
+        'id="panel-project"', 'id="panel-missions"', 'id="panel-images"',
+        'id="project-title"', 'id="missions-title"', 'id="image-reports-title"',
+        'data-tab-link="project"', 'data-tab-link="missions"', 'data-tab-link="images"',
+    ):
+        assert component in homepage, component
+    assert 'id="panel-missions" aria-labelledby="tab-missions" hidden' in homepage
+    assert 'id="panel-images" aria-labelledby="tab-images" hidden' in homepage
+    # Image-report subtabs: telescope visible, solar/vigilante hidden.
+    for component in (
+        'id="subtab-telescope"', 'id="subtab-solar"', 'id="subtab-vigilante"',
+        'data-subtab="telescope"', 'data-subtab="solar"', 'data-subtab="vigilante"',
+        'id="subpanel-telescope"', 'id="subpanel-solar"', 'id="subpanel-vigilante"',
+    ):
+        assert component in homepage, component
+    assert 'id="subpanel-solar" aria-labelledby="subtab-solar" hidden' in homepage
+    assert 'id="subpanel-vigilante" aria-labelledby="subtab-vigilante" hidden' in homepage
+    # Panel contents are in the right tabs (order-based).
+    i = homepage.index
+    assert i('id="panel-missions"') < i('id="stats-title"') < i('id="panel-images"')
+    assert i('id="subpanel-telescope"') < i('id="analysis-title"') < i('id="subpanel-solar"')
+    assert i('id="subpanel-solar"') < i('id="solar-system-title"') < i('id="subpanel-vigilante"')
+    assert i('id="subpanel-vigilante"') < i('id="vigilante-title"') < i('Appendix')
+    # Tab JS: switching, keyboard arrows, hash deep-link routing.
+    for component in (
+        "selectTab", "selectSubtab", "routeForHash", "applyRoute",
+        "hashchange", "ArrowRight", "data-tab-link",
+        "'solar-system-title'", "'vigilante-title'", "'scan-report'",
+    ):
+        assert component in homepage, component
+    # Study charts built from numeric payload fields in BOTH builders,
+    # with the degenerate-threshold caveat labelled, never hidden.
+    for component in (
+        "studyChart", "entry.background_median_dn", "entry.detection_threshold_dn",
+        "entry.peak_smoothed_dn", "entry.brightest_regions", "entry.peak_local_snr",
+        "entry.bright_pixel_fraction", "entry.peak_position_px",
+        "Study chart — measured pixels", "degenerate (flat) background",
+        "card.append(head, views, studyChart(entry), metrics, foot);",
+    ):
+        assert component in homepage, component
+    assert homepage.count("studyChart(entry)") == 2
+    # Docs page carries the new name too (backlink text preserved).
+    doc = render_docs_page("# T\n")
+    assert "Roman Watch documentation" in doc
+    assert "status interface" in doc
+    # Safety invariants unchanged.
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage
