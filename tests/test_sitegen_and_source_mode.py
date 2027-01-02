@@ -100,8 +100,18 @@ def test_homepage_labels_synthetic_and_trusts_declared_source_mode():
     assert "STATUS UNAVAILABLE" in homepage
     assert "fixture-info" in homepage
     assert "data.generated_at" in homepage
-    # Reference imagery cards retained.
-    assert homepage.count("assets/astronomy/") >= 3
+    # Scope cleanup: the standalone JWST "Objects & suggested follow-up"
+    # gallery was removed; the front page now leads with official Roman
+    # first-images art and a numbered report sequence. The astronomy
+    # images remain only as pixel-verification inputs in Report 02
+    # (rendered from the payload), never as standalone gallery cards.
+    assert "assets/roman/roman-first-images-collage-hero.jpg" in homepage
+    assert 'id="mission-title"' in homepage
+    assert "Report 01" in homepage and "Report 04" in homepage
+    assert "Objects &amp; suggested follow-up" not in homepage
+    assert "assets/astronomy/pillars-of-creation-nasa.jpg" not in homepage
+    assert "assets/astronomy/cartwheel-galaxy-nasa.webp" not in homepage
+    assert "assets/astronomy/stephans-quintet-nasa.jpg" not in homepage
     # Telescope scan-report design: verdict hero, report text, observation
     # facts, stage timeline, evidence checks, and statistics sections.
     assert "Scan report" in homepage
@@ -647,6 +657,37 @@ def test_build_site_publishes_vigilante_report_and_finders(tmp_path):
     homepage = (out / "index.html").read_text(encoding="utf-8")
     assert "vigilante-title" in homepage
     assert "data.vigilante" in homepage
+
+
+def test_homepage_mission_front_page_and_report_sequence():
+    """Front page leads with official Roman art + verified mission status,
+    then a numbered Report 01-04 sequence; out-of-scope standalone JWST
+    gallery stays removed; sources are official NASA/STScI only."""
+    homepage = render_homepage()
+    for component in (
+        'id="mission"',
+        'id="mission-title"',
+        "assets/roman/roman-first-images-collage-hero.jpg",
+        "NASA release 26-101",
+        "30 August 2026",
+        "100 times larger than Hubble",
+        "Report 01",
+        "Report 02",
+        "Report 03",
+        "Report 04",
+        'id="sources-title"',
+        "https://science.nasa.gov/mission/roman-space-telescope/",
+        "https://archive.stsci.edu/missions-and-data/roman",
+        "Explored zone:",
+    ):
+        assert component in homepage, component
+    assert "Objects &amp; suggested follow-up" not in homepage
+    assert "Reference objects" not in homepage
+    assert "pillars-of-creation-nasa.jpg" not in homepage
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage
 
 
 def test_report_flags_per_report_and_automatic_roman_source():
