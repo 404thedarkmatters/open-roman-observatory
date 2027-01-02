@@ -11,9 +11,10 @@ User-specified semantics, applied to EACH report on the homepage:
 
 Flags are derived automatically at build time from each report's own data
 source. The Roman scan report's data source is the Roman telescope pipeline
-payload assembled by ``oar.cli.build_status_payload`` (seeded synthetic
-fixture today; a live Roman/MAST loader can replace the loader without
-changing the flag logic or the homepage contract).
+payload assembled by ``oar.cli.build_status_payload``: the seeded synthetic
+fixture by default, or a real STScI/MAST load (``oar.mast_loader``) when
+``source_mode="live"`` is explicitly requested. The flag logic and the
+homepage contract are identical either way.
 
 Honesty rule: a synthetic/provisional Roman signal is NEVER red. Red requires
 a validated new-object finding with detailed analysis; a screened-but-
@@ -130,27 +131,40 @@ def build_report_flags(*, candidate_detected: bool, vetoed: bool,
 
 
 def roman_data_source(*, source_mode: str | None,
-                      fixture_sha256: str | None) -> dict[str, Any]:
+                      fixture_sha256: str | None,
+                      mast_block: dict[str, Any] | None = None) -> dict[str, Any]:
     """Describe how the Roman telescope data was loaded for this payload.
 
     The analysis data is loaded automatically at build time: the Roman
-    telescope pipeline source (``oar.synthetic.generate_synthetic_observation``
-    + ``OARPipeline.run``, wired in ``oar.cli.build_status_payload``) feeds
-    every Roman-derived number on the page. ``source_mode``/``fixture_sha256``
-    keep the honesty labelling attached to that automatic load.
+    telescope pipeline source feeds every Roman-derived number on the page -
+    the seeded synthetic fixture by default
+    (``oar.synthetic.generate_synthetic_observation`` + ``OARPipeline.run``),
+    or, when ``source_mode="live"`` is requested, a real STScI/MAST load via
+    ``oar.mast_loader.load_mast_observation`` (``mast_block`` carries the
+    per-product provenance; see ``oar.mast_loader.mast_provenance_block``).
+    ``source_mode``/``fixture_sha256`` keep the honesty labelling attached
+    to that automatic load: synthetic payloads carry the fixture hash,
+    live payloads carry ``fixture_sha256=None`` and the MAST product block.
     """
-    return {
+    out = {
         "roman_telescope": {
             "auto_loaded": True,
-            "loader": "oar.cli.build_status_payload -> oar.synthetic.generate_synthetic_observation + OARPipeline.run",
+            "loader": ("oar.cli.build_status_payload -> oar.mast_loader.load_mast_observation "
+                       "+ OARPipeline.run (live MAST)"
+                       if source_mode == "live" else
+                       "oar.cli.build_status_payload -> oar.synthetic.generate_synthetic_observation + OARPipeline.run"),
             "source_mode": source_mode,
             "fixture_sha256": fixture_sha256,
             "live_feed": source_mode == "live",
             "note": (
                 "Analysis data is loaded automatically from the Roman telescope "
-                "pipeline source at build time. Current payload is the seeded "
-                "synthetic fixture (not live telemetry); swapping in a live "
-                "Roman/MAST loader changes source_mode only."
+                "pipeline source at build time. Live payloads are loaded from "
+                "the official STScI/MAST archive (see the mast block in this "
+                "payload); synthetic payloads are the seeded deterministic "
+                "fixture (not live telemetry)."
             ),
         }
     }
+    if mast_block is not None:
+        out["roman_telescope"]["mast"] = mast_block
+    return out
