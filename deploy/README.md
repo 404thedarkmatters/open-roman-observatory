@@ -104,6 +104,102 @@ docker compose --profile certs run --rm certbot certonly \
 - No Cloudflare, mantenha **SSL/TLS → Full (Strict)** para o proxy validar o
   certificado da origem.
 
+## Monitorar logs e status dos containers (VPS)
+
+```bash
+cd thedarkmatters_tda   # pasta do deploy na VPS
+
+# Status de todos os serviços (running/healthy, portas, uptime)
+docker compose ps
+docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+
+# Logs agregados (todos os serviços) e por serviço
+docker compose logs -f                    # segue tudo (Ctrl+C sai sem derrubar nada)
+docker compose logs -f app nginx          # só API + nginx
+docker compose logs --tail=200 app        # últimas 200 linhas da API
+docker compose logs -f --since=10m db     # banco nos últimos 10 minutos
+docker compose logs app 2>&1 | grep -iE 'error|traceback|exception'   # só erros
+
+# Saúde e recursos
+docker compose exec app python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/health').read().decode())"
+docker stats --no-stream                  # CPU/RAM por container (respeita os limites do Compose)
+curl -s https://thedarkmatters.space/health
+
+# Se um container cair: reinicia só ele e mostra o motivo
+docker compose restart app
+docker compose logs --tail=50 app
+docker inspect --format '{{.State.ExitCode}} {{.State.Error}}' $(docker compose ps -q app)
+```
+
+Notas: o `certbot` **não aparece** no `docker compose ps` normal — ele só existe sob o
+profile `certs` (ver acima). Os logs do nginx de acesso/erro ficam dentro do container
+nginx (`docker compose exec nginx cat /var/log/nginx/error.log`).
+
+## Parâmetros de análise do pipeline (`src/oar/time_domain.py`)
+
+O pipeline roda 5 estágios sobre uma sequência de frames da mesma região do céu:
+busca no MAST → alinhamento WCS → subtração (referência mediana, OIS) → detecção
+na diferença → veto de ruído (raios cósmicos/hot pixels) → ligação em tracklets
+com classificação (`fixed_brightening`, `linear_mover`, `accelerating_mover`,
+`artifact`). A flag segue a regra do projeto: simulado/provisório com candidatos →
+**yellow**; verde = nada suspeito; vermelho só com dado real validado.
+
+Ajustáveis via API (`POST /api/analyze/simulated` aplica todos; `POST /api/analyze`
+usa os padrões internos 8.0σ / 0.11″/px e ecoa os valores em `parameters`):
+
+| Parâmetro | Padrão | Efeito |
+|---|---|---|
+| `seed` | 2407 | Seed da sequência simulada (determinística; outro seed = outra sequência) |
+| `snr_threshold` | 8.0σ | Limiar de detecção na diferença: `mediana + snr_threshold × MADσ`. Maior → menos detecções/ruído, mas pode perder fontes fracas |
+| `pixel_scale_arcsec` | 0.11 | Escala de placa (″/pixel, Roman WFI ≈ 0.11) — converte velocidades para ″/dia no payload |
+| `live` | false | Se true, consulta **metadados** reais no MAST antes dos estágios de pixel (nunca baixa pixels em silêncio) |
+| `ra_deg` / `dec_deg` | 266.4 / −29.0 | Centro do cone de busca no MAST |
+| `mast_radius_arcmin` | 28.0 | Raio do cone (máx. 30 arcmin, limite do MAST; acima disso → HTTP 422) |
+
+Exemplo medido (seed 2407): com `snr_threshold=8.0` → `raw=383, kept=19, candidates=3`
+(TD-001 fixo, TD-002 acelerando, TD-003 linear). Com `snr_threshold=20.0` → menos
+ruído bruto (`raw=130`) mas a ligação muda (`candidates=4`, mais artefatos) — ou seja,
+o limiar muda o resultado de forma não trivial e deve ser escolhido por região/ruído,
+não "no escuro". Com `pixel_scale_arcsec=0.22`, as velocidades em ″/dia dobram
+(ex.: TD-003 linear de (−1.14, 3.55) ″/dia) sem mudar a classificação.
+
+Parâmetros internos (só no código, de propósito): `max_link_px=25` (distância máxima
+para ligar detecções em tracklet) e os limiares dos vetos/classificação em
+`filter_noise`/`link_tracklets`. Para sequências reais (FITS), os estágios de pixel
+usam os mesmos defaults até existir download explícito de pixels do MAST.
+
+## Webhook de alerta para falhas do pipeline
+
+Configure por ambiente (nunca por payload do cliente) e reinicie o serviço `app`:
+
+```bash
+# .env (mesmo arquivo dos segredos) ou export no shell antes do compose up:
+ALERT_WEBHOOK_URL=https://discord.com/api/webhooks/<id>/<token>   # ou Slack/genérico
+ALERT_ON=error,flag_red            # padrão; opções: error, flag_red, flag_yellow, flag_green, info
+docker compose up -d app
+```
+
+Eventos: `error` (exceção do pipeline → HTTP 500 com o motivo), `flag_red` /
+`flag_yellow` / `flag_green` (flag do relatório de cada execução) e `info` (testes).
+O corpo é JSON genérico com `content` (Discord) e `text` (Slack) já preenchidos,
+mais `event`, `level`, `service`, `pipeline_version`, `timestamp_utc` e o detalhe.
+Timeout de 5 s: se o destino falhar, a resposta da API continua normal e o campo
+`alert` do payload registra `sent:false` + o erro — alerta nunca derruba análise.
+Sem `ALERT_WEBHOOK_URL`, nenhum POST sai (explícito em `GET /api/status`:
+`alert_webhook_configured: false`).
+
+Testar (retorna `sent:true` + status do destino quando configurado):
+
+```bash
+curl -s -X POST https://thedarkmatters.space/api/alerts/test
+curl -s https://thedarkmatters.space/api/status | python3 -m json.tool | grep -A2 alert
+```
+
+Verificado localmente com um receptor HTTP real: `POST /api/alerts/test` e uma
+análise com flag yellow dispararam POSTs capturados com `event`, `level`,
+`timestamp_utc` e o texto corretos; sem configuração, `sent:false` com
+`reason:"disabled_or_not_configured"` e a API seguindo normal.
+
 ## Estrutura
 
 ```
