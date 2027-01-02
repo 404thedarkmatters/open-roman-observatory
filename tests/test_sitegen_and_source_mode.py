@@ -922,6 +922,11 @@ def test_homepage_tabs_and_study_charts():
     assert "This is measurement, not simulation." in homepage
     assert "Synthetic demonstration" in homepage
     assert "not live Roman telemetry" in homepage
+    # The banner must stay honest about BOTH simulated reports (01 fixture
+    # and 05 seeded sequence) — the pre-Report-05 wording is wrong.
+    assert "Synthetic demonstration — Reports 01 and 05" in homepage
+    assert "seeded simulated sequence" in homepage
+    assert "one report only" not in homepage
     # Three main tabs + panels; missions/images start hidden, project visible.
     for component in (
         'id="tab-project"', 'id="tab-missions"', 'id="tab-images"',
