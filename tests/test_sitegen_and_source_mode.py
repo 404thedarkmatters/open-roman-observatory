@@ -893,6 +893,92 @@ def test_live_request_falls_back_honestly_when_mast_unavailable():
     assert "0 rows" in src["mast"]["reason"]
 
 
+def _fake_loader_raises(**_kw):
+    raise ConnectionError("MAST endpoint unreachable (simulated outage)")
+
+
+def test_live_request_never_breaks_when_loader_raises():
+    """Resilience contract: even a loader that RAISES (network down, DNS
+    failure, service 500) must fall back to the synthetic fixture with
+    the reason recorded - the live site build can never crash on MAST."""
+    payload = build_status_payload(seed=2407, source_mode="live",
+                                   mast_loader=_fake_loader_raises)
+    assert payload["source_mode"] == "synthetic"
+    assert payload["fixture"]["fixture_sha256"] is not None
+    src = payload["data_sources"]["roman_telescope"]
+    assert src["live_feed"] is False
+    assert src["mast"]["available"] is False
+    assert "failed safely" in src["mast"]["reason"]
+    assert "ConnectionError" in src["mast"]["reason"]
+
+
+def test_mast_cone_query_retries_transient_failures(monkeypatch):
+    """Transient MAST failures are retried with backoff (bounded attempts),
+    and a success on a later attempt is returned normally."""
+    _am = pytest.importorskip("astroquery.mast")
+    import oar.mast_loader as loader_mod
+
+    calls = {"n": 0}
+
+    class _FlakyClient:
+        def __init__(self, **_kw):
+            pass
+
+        def query_region(self, coord, radius=None):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise ConnectionError("transient outage")
+            return [_fake_mast_row()]
+
+    monkeypatch.setattr(_am, "MastMissions", _FlakyClient)
+    monkeypatch.setattr(loader_mod.time, "sleep", lambda _s: None)
+    rows = loader_mod._query_mast_cone(ra_deg=266.4, dec_deg=-29.0,
+                                       radius_arcmin=28.0,
+                                       mission="roman_wfi", max_rows=5,
+                                       timeout_s=0, backoff_s=0.01)
+    assert calls["n"] == 3
+    assert len(rows) == 1
+
+
+def test_mast_cone_query_gives_up_after_bounded_attempts(monkeypatch):
+    """A permanently down MAST raises after MAST_MAX_ATTEMPTS - it never
+    loops forever and never hangs the build."""
+    _am = pytest.importorskip("astroquery.mast")
+    import oar.mast_loader as loader_mod
+
+    calls = {"n": 0}
+
+    class _DownClient:
+        def __init__(self, **_kw):
+            pass
+
+        def query_region(self, coord, radius=None):
+            calls["n"] += 1
+            raise TimeoutError("MAST hung")
+
+    monkeypatch.setattr(_am, "MastMissions", _DownClient)
+    monkeypatch.setattr(loader_mod.time, "sleep", lambda _s: None)
+    with pytest.raises(TimeoutError):
+        loader_mod._query_mast_cone(ra_deg=266.4, dec_deg=-29.0,
+                                    radius_arcmin=28.0, mission="roman_wfi",
+                                    max_rows=5, timeout_s=0, backoff_s=0.01)
+    assert calls["n"] == loader_mod.MAST_MAX_ATTEMPTS
+
+
+def test_publish_workflow_mast_healthcheck_is_non_blocking():
+    """The GitHub workflow verifies the MAST connection on every build,
+    but the check can never gate or break publication (continue-on-error),
+    and the published build itself stays offline/synthetic."""
+    from pathlib import Path
+    workflow = (Path(__file__).resolve().parents[1]
+                / ".github" / "workflows" / "publish-live.yml").read_text(encoding="utf-8")
+    assert "Verify STScI/MAST connection" in workflow
+    assert "continue-on-error: true" in workflow
+    assert "load_mast_observation()" in workflow
+    assert "python -m oar.build_site site" in workflow  # offline default build
+    assert "--source-mode live" not in workflow  # site never depends on MAST
+
+
 def test_homepage_labels_live_mast_payload():
     """The static banner keeps the synthetic default wording, while the JS
     switches to a payload-driven LIVE notice naming the MAST product."""

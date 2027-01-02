@@ -8,7 +8,10 @@ on:
   workflow_dispatch:
 
 # Publishes the README, a synthetic status interface, and illustrative public
-# astronomy reference images. This does not poll MAST or publish detections.
+# astronomy reference images. The default build stays offline/synthetic so
+# the site can never go down because MAST is unreachable; an optional,
+# non-blocking healthcheck (below) verifies the real STScI/MAST connection
+# and the live loader path without gating publication.
 # Deployment is gated on the test suite: the build job runs pytest before
 # generating the site, so a failing commit is never published.
 permissions:
@@ -21,6 +24,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -37,6 +41,26 @@ jobs:
       # same commit's tests pass.
       - name: Run tests (deployment gate)
         run: pytest -q
+      # MAST connection healthcheck: verifies the GitHub runner can reach
+      # STScI/MAST and that the live loader path works end to end. This is
+      # deliberately NON-BLOCKING (continue-on-error): a MAST outage must
+      # be visible in the log, never able to take the live site down. The
+      # published build below stays synthetic/offline by design; live mode
+      # (oar.mast_loader) always falls back honestly when MAST is down.
+      - name: Verify STScI/MAST connection (healthcheck, non-blocking)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python -m pip install -e '.[mast]'
+          python - <<'PY'
+          from oar.mast_loader import load_mast_observation
+          result = load_mast_observation()
+          print(f"MAST available={result.available}")
+          print(f"MAST reason: {result.reason}")
+          if result.observation is not None:
+              obs = result.observation
+              print(f"MAST product: {obs.product_id} origin={obs.origin} detector={obs.detector_id}")
+          PY
       - name: Build documentation and synthetic status interface
         run: python -m oar.build_site site
       - uses: actions/upload-pages-artifact@v3
@@ -46,6 +70,7 @@ jobs:
     if: github.repository == github.event.repository.full_name
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
