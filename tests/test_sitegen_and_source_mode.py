@@ -482,7 +482,7 @@ def test_build_site_publishes_solar_system_scans(tmp_path):
 
 
 def test_vigilante_catalog_triage_matches_skybot_ephemerides():
-    """The vigilante instrument triages the real SkyBoT ephemerides bundled
+    """The sky-watch field report triages the real SkyBoT ephemerides bundled
     in data/vigilante/: same 4 catalogued KBOs each night, V<=24.0."""
     from pathlib import Path
 
@@ -511,12 +511,12 @@ def test_vigilante_catalog_triage_matches_skybot_ephemerides():
     assert by_name["2008 SP266"][0]["vmag"] == 21.5
 
     report, assets = build_vigilante_section(repo_root)
-    assert report["state"] == "awaiting_user_table"
+    assert report["state"] == "catalogue_skywatch"
     assert report["search_summary"]["mag_limit"] == 24.0
     assert report["search_summary"]["observer"] == "500"
     assert report["counts"] == {"catalogued_a": 0, "artifact_b": 0, "candidate_c": 0, "indeterminate": 0}
-    # Traffic-light flag (user semantics): catalog-only (awaiting table) ->
-    # yellow = detected objects with doubts / needs reanalysis to confirm.
+    # Traffic-light flag (user semantics): catalogued objects detected in
+    # the field -> yellow = detected with doubts / needs reanalysis.
     assert report["report_flag"]["level"] == "yellow"
     assert "reanalysis" in report["report_flag"]["meaning"]
     assert len(report["finder_charts"]) == 3
@@ -608,7 +608,7 @@ def test_homepage_shows_vigilante_instrument_section():
     homepage = render_homepage()
     for component in (
         'id="vigilante-title"',
-        "Vigilante scan",
+        "Sky-watch scan",
         "skills/solar-system-vigilante/",
         'id="vigilante-state"',
         'id="vigilante-triage"',
@@ -646,7 +646,7 @@ def test_build_site_publishes_vigilante_report_and_finders(tmp_path):
     status = json.loads((out / "status.json").read_text(encoding="utf-8"))
     vig = status["vigilante"]
     assert vig["instrument"] == "oar-vigilante"
-    assert vig["state"] == "awaiting_user_table"
+    assert vig["state"] == "catalogue_skywatch"
     assert len(vig["catalog_tno_triage"]) == 12
     assert vig["search_summary"]["dates"] == ["2027-02-10", "2027-02-11", "2027-02-12"]
     for chart in vig["finder_charts"]:
@@ -947,6 +947,12 @@ def test_homepage_tabs_and_study_charts():
     ):
         assert component in homepage, component
     assert homepage.count("studyChart(entry)") == 2
+    # Sky-watch wording (user correction): no missing user table is implied;
+    # report data come from the official Roman web / catalogues.
+    assert "detection table" not in homepage.lower()
+    assert "awaiting table" not in homepage.lower()
+    assert "official Roman web" in homepage
+    assert "Sky-watch scan" in homepage
     # Docs page carries the new name too (backlink text preserved).
     doc = render_docs_page("# T\n")
     assert "Roman Watch documentation" in doc

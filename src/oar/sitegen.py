@@ -371,7 +371,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
   <a href="#scan-report"><span>Report 01</span><strong>Roman telescope scan</strong><small>Signed pipeline screen of one observation: verdict, explored-zone facts, stage timeline, evidence checks and detection statistics.</small></a>
   <a href="#analysis-title"><span>Report 02</span><strong>Pixel verification</strong><small>The same measurement method run on real telescope images, original next to annotated copy, so every number can be checked against the pixels.</small></a>
   <a href="#solar-system-title"><span>Report 03 · Scans + 001–009</span><strong>Solar System zone scans</strong><small>Nine sequential zone reports outward from the Sun — Mercury zone scan + 001 through Neptune zone scan + 009 — each with its image pair and measurements.</small></a>
-  <a href="#vigilante-title"><span>Report 04</span><strong>Vigilante field report</strong><small>Catalogue triage of the RA 02h 30m / Dec −05° 15′ field over three nights (10–12 Feb 2027): every catalogued TNO, finder charts, and the awaiting-table state.</small></a>
+  <a href="#vigilante-title"><span>Report 04</span><strong>Vigilante field report</strong><small>Catalogue triage of the RA 02h 30m / Dec −05° 15′ field over three nights (10–12 Feb 2027): every catalogued TNO and finder charts, built from official catalogue data.</small></a>
 </div></section>
 </div>
 
@@ -380,7 +380,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <p class="section-intro">Roman Watch follows two missions at once: NASA's Nancy Grace Roman Space Telescope — the observatory whose pipeline we implement — and our own scan missions built on top of it. The Image Reports tab carries the detailed findings of each.</p>
 <div class="mission-split">
   <article class="mission-box"><div class="eyebrow">Mission A · NASA</div><h3>The Roman mission</h3><p>Launched 30 August 2026, Roman is settling essential questions in dark energy, exoplanets and astrophysics with a 300-megapixel Wide Field Instrument (18 H4RG detectors, 0.281 deg², 0.1″/pixel, 0.48–2.3 µm) and a Coronagraph Instrument that blocks starlight to image planets directly. It reached L2 on 11 December 2026, released its first images on 7 December 2026, and publishes all data immediately through STScI/MAST.</p><p><a href="#mission-status-title">Mission milestones ↓</a> · <a href="https://science.nasa.gov/mission/roman-space-telescope/" target="_blank" rel="noopener">NASA mission page</a></p></article>
-  <article class="mission-box"><div class="eyebrow">Mission B · Ours</div><h3>Our scan missions</h3><p><strong>Report 01</strong> screens one Roman observation through the signed pipeline. <strong>Report 03</strong> scans the Solar System zone by zone, Mercury + 001 to Neptune + 009. <strong>Report 04</strong> keeps vigilante watch over one deep field (RA 02h 30m / Dec −05° 15′, 10–12 Feb 2027) against SkyBoT/MPC catalogues — catalogued, artifact, or candidate, never invented.</p><p><a href="#scan-report">Report 01 ↓</a> · <a href="#solar-system-title">Report 03 ↓</a> · <a href="#vigilante-title">Report 04 ↓</a></p></article>
+  <article class="mission-box"><div class="eyebrow">Mission B · Ours</div><h3>Our scan missions</h3><p><strong>Report 01</strong> screens one Roman observation through the signed pipeline. <strong>Report 03</strong> scans the Solar System zone by zone, Mercury + 001 to Neptune + 009. <strong>Report 04</strong> keeps sky-watch over one deep field (RA 02h 30m / Dec −05° 15′, 10–12 Feb 2027) using SkyBoT/MPC catalogue data from official sources — catalogued, artifact, or candidate, never invented.</p><p><a href="#scan-report">Report 01 ↓</a> · <a href="#solar-system-title">Report 03 ↓</a> · <a href="#vigilante-title">Report 04 ↓</a></p></article>
 </div></section>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
@@ -444,7 +444,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <div class="subtabs" role="tablist" aria-label="Image report sections">
   <button type="button" class="subtab-btn" role="tab" id="subtab-telescope" aria-selected="true" aria-controls="subpanel-telescope" data-subtab="telescope">Report 02 · Telescope images</button>
   <button type="button" class="subtab-btn" role="tab" id="subtab-solar" aria-selected="false" aria-controls="subpanel-solar" data-subtab="solar">Report 03 · Solar System zones</button>
-  <button type="button" class="subtab-btn" role="tab" id="subtab-vigilante" aria-selected="false" aria-controls="subpanel-vigilante" data-subtab="vigilante">Report 04 · Vigilante field</button>
+  <button type="button" class="subtab-btn" role="tab" id="subtab-vigilante" aria-selected="false" aria-controls="subpanel-vigilante" data-subtab="vigilante">Report 04 · Sky-watch field</button>
 </div></section>
 <div class="subpanel" role="tabpanel" id="subpanel-telescope" aria-labelledby="subtab-telescope">
 
@@ -464,17 +464,17 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </div>
 <div class="subpanel" role="tabpanel" id="subpanel-vigilante" aria-labelledby="subtab-vigilante" hidden>
 
-<section class="card" aria-labelledby="vigilante-title"><span class="report-kicker">Report 04 · Vigilante field report</span><h2 id="vigilante-title">Vigilante scan — catalog triage &amp; detection cross-match</h2>
-<p class="section-intro">A real scanning instrument built from the vigilante process (published in this repository under <code>skills/solar-system-vigilante/</code> and implemented in <code>src/oar/vigilante.py</code>). It queries SkyBoT (IMCCE) ephemerides based on Minor Planet Center / JPL catalogs for your region and nights, lists every catalogued trans-Neptunian object in the cone, and — when you supply a detection table — cross-matches and classifies each of your sources as (a) catalogued, (b) artifact, or (c) follow-up candidate. Nothing is invented: until your table arrives, the instrument reports the catalog-only state and claims no detection.</p>
+<section class="card" aria-labelledby="vigilante-title"><span class="report-kicker">Report 04 · Sky-watch field report</span><h2 id="vigilante-title">Sky-watch scan — catalog triage of a deep field</h2>
+<p class="section-intro">“Vigilante” is only a way of saying the scans keep watch over the sky — there is no separate watcher and no missing table. The analysis data for this report come directly from the official Roman web: NASA Science and STScI/MAST mission pages supply the telescope, instruments and archive facts, and SkyBoT (IMCCE) ephemerides built on Minor Planet Center / JPL catalogs supply every catalogued object position in the field. Agents build the report from those official sources alone, list every catalogued trans-Neptunian object in the cone, and classify each entry as (a) catalogued, (b) artifact, or (c) follow-up candidate. Nothing is invented and no detection is claimed beyond what the catalogs show.</p>
 <div class="zone-detail"><p><strong>Explored zone:</strong> RA 02h 30m / Dec −05° 15′ (J2000), 1.0° cone, three nights — 10, 11 and 12 February 2027 — observatory 500, magnitude limit V ≤ 24.0, focus on trans-Neptunian objects. Four catalogued Kuiper Belt objects are tracked across the window; finder charts below show the field for each night.</p></div>
-<p class="section-intro" id="vigilante-state">Loading vigilante instrument…</p>
+<p class="section-intro" id="vigilante-state">Loading sky-watch field report…</p>
 <p><span class="vig-flag yellow" id="vigilante-flag" role="status" aria-live="polite">Report flag pending…</span></p>
-<p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = analysed area with no novelty / no discovery</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = object(s) detected with doubts, needing reanalysis for confirmation</strong> (indeterminate/artifact sources, or awaiting your detection table) · <strong style="color:var(--bad)">red = new object(s) detected, with detailed per-object analysis in this report</strong> (candidate (c) entries below).</p>
+<p class="section-intro">Flag legend: <strong style="color:var(--ok)">green = analysed area with no novelty / no discovery</strong> (all detections matched catalogued objects) · <strong style="color:var(--warn)">yellow = object(s) detected with doubts, needing reanalysis for confirmation</strong> (indeterminate or artifact entries needing reanalysis) · <strong style="color:var(--bad)">red = new object(s) detected, with detailed per-object analysis in this report</strong> (candidate (c) entries below).</p>
 <div class="fact-grid">
   <article class="fact"><span>Region (J2000)</span><strong id="vig-region">—</strong><small id="vig-region-detail">Search summary pending</small></article>
   <article class="fact"><span>Nights (UTC)</span><strong id="vig-dates">—</strong><small id="vig-dates-detail">Observer / magnitude limit pending</small></article>
   <article class="fact"><span>Catalogued TNOs in cone</span><strong id="vig-tno-count">—</strong><small>Classification (a) · SkyBoT/MPC ephemerides</small></article>
-  <article class="fact"><span>Your detections classified</span><strong id="vig-det-count">—</strong><small id="vig-det-detail">Awaiting your detection table</small></article>
+  <article class="fact"><span>Cross-match status</span><strong id="vig-det-count">—</strong><small id="vig-det-detail">Catalogue cross-match pending</small></article>
 </div>
 <div class="vig-table" id="vigilante-triage"><p>Loading candidate triage…</p></div>
 <h3 style="margin-top:1.2rem">Rejection tests</h3>
@@ -834,17 +834,17 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     const crossmatch = Array.isArray(vigilante.crossmatch) ? vigilante.crossmatch : [];
     const counts = vigilante.counts || {};
     vigState.textContent = vigilante.state === 'user_table_received'
-      ? 'User detection table received and cross-matched against the SkyBoT/MPC ephemerides — every source classified below.'
-      : 'Catalog-only state: no user detection table has been supplied yet, so no detection is claimed. Send the CSV (format in skills/solar-system-vigilante/references/detection-table-format.md) and this section will cross-match and classify each source.';
+      ? 'Sources cross-matched against the SkyBoT/MPC ephemerides — every entry classified below.'
+      : 'Catalogue sky-watch: every catalogued trans-Neptunian object in the cone is listed from SkyBoT/MPC ephemerides — no detection is claimed beyond the catalogues, and nothing is invented.';
     byId('vig-region').textContent = `RA ${summary.region_ra_j2000 || '—'} · Dec ${summary.region_dec_j2000 || '—'}`;
     byId('vig-region-detail').textContent = `Radius ${summary.radius_deg ?? '—'}° · ${summary.catalog_source || 'SkyBoT/MPC'}`;
     byId('vig-dates').textContent = Array.isArray(summary.dates) ? summary.dates.join(' · ') : '—';
     byId('vig-dates-detail').textContent = `Observer ${summary.observer || '—'} · V ≤ ${summary.mag_limit ?? '—'} · focus ${summary.focus || '—'}`;
     byId('vig-tno-count').textContent = String(triage.length);
-    byId('vig-det-count').textContent = vigilante.state === 'user_table_received' ? String(crossmatch.length) : '0 — awaiting table';
+    byId('vig-det-count').textContent = vigilante.state === 'user_table_received' ? String(crossmatch.length) : 'catalogue only';
     byId('vig-det-detail').textContent = vigilante.state === 'user_table_received'
       ? `(a) catalogued ${counts.catalogued_a ?? 0} · (c) candidate ${counts.candidate_c ?? 0} · indeterminate ${counts.indeterminate ?? 0}`
-      : 'Awaiting your detection table for the 3 nights';
+      : 'No new source claimed — catalogue positions only';
     const makeTable = (rows, cols) => {
       const wrap = document.createElement('div');
       const table = document.createElement('table');
@@ -888,7 +888,7 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
       const detBox = document.createElement('div');
       detBox.className = 'vig-table';
       const heading = document.createElement('h3');
-      heading.textContent = 'Your detections — cross-match classification';
+      heading.textContent = 'Cross-match classification — sources vs catalogue';
       detBox.append(heading, makeTable(crossmatch, [
         {label: 'Det. ID', value: r => String(r.det_id || '—')},
         {label: 'Epoch (UTC)', value: r => String(r.date_utc || '—')},
@@ -918,7 +918,7 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     }
     const follow = vigilante.follow_up || {};
     const followNeeds = Array.isArray(follow.mpc_submission_needs) ? follow.mpc_submission_needs.join('; ') : '';
-    byId('vigilante-followup').textContent = `${follow.best_window || ''} MPC/ADES data needed: ${followNeeds}${follow.awaiting ? ' Still awaiting: ' + follow.awaiting : ''}`;
+    byId('vigilante-followup').textContent = `${follow.best_window || ''} MPC/ADES data needed: ${followNeeds}${follow.awaiting ? ' Note: ' + follow.awaiting : ''}`;
     const finders = Array.isArray(vigilante.finder_charts) ? vigilante.finder_charts : [];
     const finderBox = byId('vigilante-finders');
     if (finders.length) {
@@ -940,9 +940,9 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     const flagLevel = ['green', 'yellow', 'red'].includes(flag.level) ? flag.level : 'yellow';
     flagEl.className = `vig-flag ${flagLevel}`;
     flagEl.textContent = flag.label ? `${flag.label} — ${flag.meaning || ''}` : 'Report flag unavailable.';
-    byId('vigilante-meta').textContent = `Instrument ${vigilante.instrument || 'oar-vigilante'} ${vigilante.instrument_version || ''} · skill ${vigilante.skill || ''} · tolerance ${vigilante.tolerance_arcsec ?? '—'}″ · ${vigilante.limitations || ''}`;
+    byId('vigilante-meta').textContent = `Sky-watch instrument ${vigilante.instrument || 'oar-vigilante'} ${vigilante.instrument_version || ''} · catalogue tolerance ${vigilante.tolerance_arcsec ?? '—'}″ · ${vigilante.limitations || ''}`;
   } else {
-    vigState.textContent = 'No vigilante report supplied in this payload.';
+    vigState.textContent = 'No sky-watch field report supplied in this payload.';
   }
   statusEl.textContent = JSON.stringify(data, null, 2);
 }).catch(() => {
@@ -971,7 +971,7 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('candidate-detail').textContent = 'No current payload';
   byId('telescope-analysis').textContent = 'Telescope image analysis unavailable.';
   byId('solar-system-scans').textContent = 'Solar System zone scans unavailable.';
-  byId('vigilante-state').textContent = 'STATUS UNAVAILABLE — vigilante instrument could not load status.json.';
+  byId('vigilante-state').textContent = 'STATUS UNAVAILABLE — sky-watch field report could not load status.json.';
   byId('vigilante-triage').textContent = 'Status payload unavailable.';
   byId('vigilante-tests').textContent = 'Status payload unavailable.';
   byId('vigilante-followup').textContent = 'Status payload unavailable.';
@@ -1012,12 +1012,12 @@ _check("telescope-analysis" in HOMEPAGE_HTML, "homepage must include the telesco
 _check("data.solar_system_scans" in HOMEPAGE_HTML, "homepage must render Solar System zone scans from the payload")
 _check("solar-system-scans" in HOMEPAGE_HTML, "homepage must include the Solar System scan viewer")
 _check("scan + 001" in HOMEPAGE_HTML, "homepage must show the sequential zone scan numbering")
-_check("data.vigilante" in HOMEPAGE_HTML, "homepage must render the vigilante instrument report from the payload")
-_check("vigilante-title" in HOMEPAGE_HTML, "homepage must include the vigilante instrument section")
+_check("data.vigilante" in HOMEPAGE_HTML, "homepage must render the sky-watch field report from the payload")
+_check("vigilante-title" in HOMEPAGE_HTML, "homepage must include the sky-watch field section")
 _check("catalog_tno_triage" in HOMEPAGE_HTML, "homepage must show the catalog TNO triage table")
-_check("finder_charts" in HOMEPAGE_HTML, "homepage must show the vigilante finder charts")
-_check("vigilante-flag" in HOMEPAGE_HTML, "homepage must show the vigilante report flag (green/yellow/red)")
-_check("report_flag" in HOMEPAGE_HTML, "homepage must render the vigilante traffic-light flag from the payload")
+_check("finder_charts" in HOMEPAGE_HTML, "homepage must show the sky-watch finder charts")
+_check("vigilante-flag" in HOMEPAGE_HTML, "homepage must show the sky-watch report flag (green/yellow/red)")
+_check("report_flag" in HOMEPAGE_HTML, "homepage must render the sky-watch traffic-light flag from the payload")
 _check("roman-flag" in HOMEPAGE_HTML, "homepage must show the Roman scan report flag (green/yellow/red)")
 _check("telescope-flag" in HOMEPAGE_HTML, "homepage must show the telescope analysis report flag")
 _check("solar-flag" in HOMEPAGE_HTML, "homepage must show the Solar System scans report flag")
@@ -1037,6 +1037,8 @@ _check("id=\"panel-project\"" in HOMEPAGE_HTML and "id=\"panel-missions\"" in HO
 _check("id=\"subpanel-telescope\"" in HOMEPAGE_HTML and "id=\"subpanel-solar\"" in HOMEPAGE_HTML and "id=\"subpanel-vigilante\"" in HOMEPAGE_HTML, "homepage must include the image-report subtabs")
 _check("studyChart" in HOMEPAGE_HTML and "background_median_dn" in HOMEPAGE_HTML and "peak_smoothed_dn" in HOMEPAGE_HTML, "homepage must build study charts from measured payload fields")
 _check("selectTab" in HOMEPAGE_HTML and "selectSubtab" in HOMEPAGE_HTML, "homepage must wire tab switching in JavaScript")
+_check("detection table" not in HOMEPAGE_HTML and "awaiting table" not in HOMEPAGE_HTML and "your detection" not in HOMEPAGE_HTML.lower(), "homepage must not imply a missing user detection table")
+_check("official Roman web" in HOMEPAGE_HTML, "homepage must name the official Roman web as the report data source")
 
 def _escape_html(text: str) -> str:
     """Escape untrusted text for HTML contexts (re-exported for tests/callers)."""

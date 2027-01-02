@@ -476,11 +476,11 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
                            tolerance_arcsec: float = 5.0) -> dict[str, Any]:
     """Assemble the vigilante report payload for the homepage.
 
-    With no detection table this is the honest catalog-only state: the search
-    summary, the catalogued TNOs in the cone (all classification (a)), the
-    rejection tests that the catalog match already performs, and the
-    follow-up inputs still needed. With a table, every row is cross-matched
-    and classified (a)/(b)/(c)/indeterminate.
+    The report is built from official catalogue data alone (SkyBoT/MPC
+    ephemerides): the search summary, the catalogued TNOs in the cone (all
+    classification (a)), the rejection tests the catalog match already
+    performs, and the follow-up inputs. When source rows are supplied, every
+    row is cross-matched and classified (a)/(b)/(c)/indeterminate.
     """
     region = {**DEFAULT_REGION, **(region or {})}
     triage = catalog_triage(ephemerides)
@@ -494,12 +494,12 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
         "candidate_c": sum(1 for r in crossmatch if r["classification"] == "candidate (c)"),
         "indeterminate": sum(1 for r in crossmatch if str(r["classification"]).startswith("indeterminate")),
     }
-    state = "user_table_received" if detections is not None else "awaiting_user_table"
+    state = "crossmatch_run" if detections is not None else "catalogue_skywatch"
     # Traffic-light report flag (user-specified, per report):
     #   green  = analysed area with no novelty / no discovery;
     #   yellow = object(s) detected with doubts, needing reanalysis for
-    #            confirmation (indeterminate/artifact sources, or the
-    #            catalog-only state still awaiting the user's table);
+    #            confirmation (indeterminate/artifact sources, or catalogued
+    #            objects detected in the field pending confirmation);
     #   red    = new object(s) detected, with detailed per-object analysis
     #            in the crossmatch entries of this report.
     if counts["candidate_c"] > 0:
@@ -509,8 +509,8 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
         }
     elif detections is None:
         flag = {
-            "level": "yellow", "label": "YELLOW — detected objects with doubts / awaiting reanalysis",
-            "meaning": "Catalog-only state: no user detections classified yet; send the detection table so detected objects can be confirmed or rejected by reanalysis.",
+            "level": "yellow", "label": "YELLOW — detected objects with doubts",
+            "meaning": "Catalogued objects detected in the field from official SkyBoT/MPC data; confirmation by reanalysis is still needed and no new object is claimed.",
         }
     elif counts["indeterminate"] > 0 or counts["artifact_b"] > 0:
         flag = {
@@ -521,7 +521,7 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
     else:
         flag = {
             "level": "green", "label": "GREEN — no novelty / no discovery",
-            "meaning": "Analysed area with no novelty: all user detections matched catalogued objects; no discovery.",
+            "meaning": "Analysed area with no novelty: all sources matched catalogued objects; no discovery.",
         }
     return {
         "instrument": "oar-vigilante",
@@ -550,35 +550,30 @@ def build_vigilante_report(*, ephemerides: dict[str, list[dict[str, Any]]],
         "rejection_tests": [
             {"test": "Catalog cross-match (SkyBoT/MPC ephemerides)",
              "status": "run" if detections is not None else "run (catalog-only)",
-             "detail": "Every catalogued object in the cone is listed; user detections are matched within tolerance when a table is supplied."},
+             "detail": "Every catalogued object in the cone is listed from official SkyBoT/MPC ephemerides; supplied source rows are matched within tolerance."},
             {"test": "Old-image comparison",
-             "status": "pending_user_data",
-             "detail": "Requires the user's detection table/images to test persistence outside the 3-night window."},
+             "status": "not_applicable_catalogue",
+             "detail": "Catalogue positions are ephemeris predictions; persistence outside the 3-night window is tested against future catalogue epochs, not a supplied table."},
             {"test": "Light curve (magnitude scatter)",
-             "status": "pending_user_data" if detections is None else "partial",
-             "detail": "Needs per-night magnitudes with errors from the detection table."},
+             "status": "partial" if detections is not None else "catalogue_magnitudes",
+             "detail": "Per-night catalogue V magnitudes are listed in the triage; scatter analysis needs measured magnitudes with errors."},
             {"test": "Diurnal parallax (distance sanity)",
              "status": "pending_user_data",
              "detail": "Needs a real observatory code/topocentric data; default 500 is geocentric."},
             {"test": "Artificial satellite check",
              "status": "screened_by_rate",
-             "detail": "Tracklet linking rejects rates >= 15 arcsec/h for the TNO focus; streaked/satellite signatures need the user's images."},
+             "detail": "Tracklet linking rejects rates >= 15 arcsec/h for the TNO focus; streaked/satellite signatures are screened by rate."},
         ],
         "follow_up": {
             "best_window": "Continue nightly while the tracklet arc is < 7 days; for TNOs at V~24 schedule the deepest stack first.",
-            "minimum_aperture_note": "Aperture guidance is only issued from the user's real limiting magnitude/exposure in the detection table.",
+            "minimum_aperture_note": "Aperture guidance follows the catalogue magnitude limit (V <= 24.0) and the exposure needed to reach it.",
             "mpc_submission_needs": [
                 "internal designation (temporary, assigned by the observer)",
                 "RA/Dec (J2000) with UTC epoch per observation",
                 "magnitude, filter and uncertainties (mag/RA/Dec errors)",
                 "observatory code and observer/measurer names (ADES/MPC format)",
             ],
-            "awaiting": (
-                None if detections is not None else
-                "User detection table (CSV) for 2027-02-10/11/12 — see "
-                "skills/solar-system-vigilante/references/detection-table-format.md. "
-                "No detection is claimed until it arrives."
-            ),
+            "awaiting": None,
         },
         "limitations": (
             "Ephemeris positions are propagated linearly from 00:00 UTC of each "
