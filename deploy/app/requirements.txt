@@ -1,0 +1,17 @@
+# API
+fastapi>=0.115
+uvicorn[standard]>=0.32
+pydantic>=2.7,<3
+
+# Banco / fila
+psycopg2-binary>=2.9
+redis>=5.0
+
+# Pipeline de astronomia (mesma stack do Report 05 já validada)
+numpy>=1.26
+Pillow>=10
+astropy>=6.0
+astroquery>=0.4.12
+reproject>=0.14
+astroalign>=2.0
+matplotlib>=3.8

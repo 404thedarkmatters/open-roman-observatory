@@ -10,3 +10,9 @@ build/
 dist/
 site/
 .env
+
+# Roman-TDA deploy (segredos e estado do Certbot — nunca versionar)
+deploy/.env
+deploy/nginx/certbot/conf/
+deploy/nginx/certbot/www/
+deploy/nginx/certbot/cloudflare.ini
