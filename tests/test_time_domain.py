@@ -219,3 +219,27 @@ def test_homepage_time_domain_dashboard_present():
                    "showTdCandidate", "light_curve_mjd_image",
                    "trajectory_image", "td-annotated-cap"):
         assert needle in HOMEPAGE_HTML, needle
+
+
+def test_homepage_time_domain_dark_dashboard_honest_numbers():
+    """Dark Roman-TDA dashboard layout, real payload numbers only.
+
+    The reference mockup's invented values (18 candidates, CAND-042,
+    14 frames, 5.2σ, GPU, invented RA/Dec) must never appear; the
+    dashboard chrome must label the static/simulated source honestly.
+    """
+    from oar.sitegen import HOMEPAGE_HTML
+    for needle in ("td-app", "td-appbar", "td-nav", "ROMAN-TDA",
+                   "td-pipeline-status", "td-dataset", "td-source-chip",
+                   "td-compute", "td-health", "td-footbar-detail",
+                   "seeded simulated sequence", "Static snapshot"):
+        assert needle in HOMEPAGE_HTML, needle
+    # Scope the ban to the Report 05 dashboard block: "Galactic Bulge"
+    # is a legitimate Report 02 Roman field name elsewhere on the page.
+    dash_start = HOMEPAGE_HTML.index('id="subpanel-time-domain"')
+    dash_end = HOMEPAGE_HTML.index("Appendix", dash_start)
+    dash_html = HOMEPAGE_HTML[dash_start:dash_end]
+    for invented in ("CAND-042", "CAND-011", "CAND-029", "18 Candidates",
+                     "14 frames processed", "5.2σ", "GPU Accelerated",
+                     "17h45m", "Galactic Bulge"):
+        assert invented not in dash_html, invented
