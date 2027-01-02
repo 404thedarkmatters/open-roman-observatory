@@ -1,0 +1,13 @@
+# Segredos e certificados — nunca versionar
+.env
+nginx/certbot/conf/
+nginx/certbot/www/
+nginx/certbot/cloudflare.ini
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Dados gerados em runtime
+app/pipeline/__pycache__/
