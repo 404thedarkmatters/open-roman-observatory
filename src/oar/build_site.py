@@ -26,10 +26,13 @@ from .solar_system import SOLAR_SYSTEM_ZONES, build_solar_system_scans
 from .sitegen import write_site
 from .vigilante import build_vigilante_section
 
-ASTRONOMY_ASSETS = (
-    "pillars-of-creation-nasa.jpg",
-    "cartwheel-galaxy-nasa.webp",
-    "stephans-quintet-nasa.jpg",
+ROMAN_FIELD_ASSETS = (
+    "carina-nebula-complex-roman.jpg",
+    "large-magellanic-cloud-core-roman.jpg",
+    "fornax-a-galaxy-roman.jpg",
+    "abell-3128-cluster-roman.jpg",
+    "milky-way-core-roman.jpg",
+    "orion-nebula-roman.jpg",
 )
 
 SOLAR_SYSTEM_ASSETS = tuple(spec["file_name"] for spec in SOLAR_SYSTEM_ZONES)
@@ -60,10 +63,10 @@ def _git_commit_sha() -> str:
 
 def _load_assets(repo_root: Path) -> dict[str, bytes]:
     assets: dict[str, bytes] = {}
-    for name in ASTRONOMY_ASSETS:
-        path = repo_root / "assets" / "astronomy" / name
+    for name in ROMAN_FIELD_ASSETS:
+        path = repo_root / "assets" / "roman-fields" / name
         if path.is_file():
-            assets[f"assets/astronomy/{name}"] = path.read_bytes()
+            assets[f"assets/roman-fields/{name}"] = path.read_bytes()
     for name in SOLAR_SYSTEM_ASSETS:
         path = repo_root / "assets" / "solar-system" / name
         if path.is_file():
@@ -106,7 +109,7 @@ def main(argv: list[str] | None = None) -> None:
     # originals so results can be verified against the images themselves.
     try:
         telescope_images, analysis_assets = build_telescope_image_analysis(
-            repo_root / "assets" / "astronomy", seed=args.seed)
+            repo_root / "assets" / "roman-fields", seed=args.seed)
     except ImportError:
         telescope_images, analysis_assets = None, {}
     # Sequential Solar System zone scans (Mercury zone scan + 001 ...),
