@@ -6,7 +6,11 @@ docs, copies the astronomy reference images, and writes a provenance
 manifest with per-file SHA-256 checksums.
 
 Usage:
-    oar-build-site [OUTPUT_DIR] [--source-commit SHA]
+    oar-build-site [OUTPUT_DIR] [--source-commit SHA] [--source-mode synthetic|live]
+
+The Pages workflow builds with the default ``synthetic`` mode (offline,
+deterministic). ``live`` is an explicit opt-in that loads one real Roman
+observation from STScI/MAST at build time (see ``oar.mast_loader``).
 """
 from __future__ import annotations
 
@@ -67,6 +71,15 @@ def main(argv: list[str] | None = None) -> None:
                         help="Source commit SHA for the manifest (default: GITHUB_SHA or git rev-parse HEAD)")
     parser.add_argument("--seed", type=int, default=2407,
                         help="Synthetic fixture seed (default: 2407)")
+    parser.add_argument("--source-mode", choices=["synthetic", "live", "archive"],
+                        default="synthetic",
+                        help="Roman data source (default: synthetic; live loads real MAST data)")
+    parser.add_argument("--mast-ra", type=float, default=266.4,
+                        help="MAST cone centre RA deg (live mode)")
+    parser.add_argument("--mast-dec", type=float, default=-29.0,
+                        help="MAST cone centre Dec deg (live mode)")
+    parser.add_argument("--mast-radius-arcmin", type=float, default=28.0,
+                        help="MAST cone radius arcmin, capped at 30 (live mode)")
     args = parser.parse_args(argv)
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -103,7 +116,10 @@ def main(argv: list[str] | None = None) -> None:
         vigilante_report, vigilante_assets = None, {}
     payload = build_status_payload(seed=args.seed, telescope_images=telescope_images,
                                    solar_system_scans=solar_system_scans,
-                                   vigilante=vigilante_report)
+                                   vigilante=vigilante_report,
+                                   source_mode=args.source_mode,
+                                   mast_ra_deg=args.mast_ra, mast_dec_deg=args.mast_dec,
+                                   mast_radius_arcmin=args.mast_radius_arcmin)
     generated_at = payload.get("generated_at") or datetime.now(timezone.utc).isoformat()
     assets = _load_assets(repo_root)
     assets.update(analysis_assets)

@@ -710,3 +710,139 @@ def test_homepage_shows_per_report_flags():
     js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
     assert js_ids <= html_ids
     assert "innerHTML" not in homepage
+
+
+# ---------------------------------------------------------------------------
+# Real MAST loader (source_mode="live"): opt-in, metadata-first, honest
+# fallback. All network access is faked via injected loaders - CI never
+# touches MAST.
+# ---------------------------------------------------------------------------
+
+def _fake_mast_row():
+    """A real-shaped row captured from STScI/MAST roman_wfi (2027-01-02)."""
+    return {"fileSetName": "r0101003003001001001_0001_wfi14_dark",
+            "productLevel": "1", "optical_element": "DARK",
+            "detector": "WFI14", "program": "1010", "program_category": "COM",
+            "origin": "STSCI/SOC", "ra": 266.41276, "dec": -28.95810,
+            "visit_start_time": "2026-09-30T04:51:27.9240000",
+            "exposure_time": "170.7734"}
+
+
+def _fake_loader_with_pixels(**_kw):
+    import numpy as np
+    from oar.mast_loader import MastLoadResult, observation_from_mast_row
+    plane = np.full((32, 32), 100.0)
+    plane[16, 16] += 60.0
+    obs = observation_from_mast_row(_fake_mast_row(), data=plane)
+    return MastLoadResult(available=True, observation=obs,
+                          reason="fake pixel load",
+                          queried_at="2027-01-02T00:00:00Z",
+                          mission="roman_wfi", cone={})
+
+
+def _fake_loader_metadata_only(**_kw):
+    from oar.mast_loader import MastLoadResult, observation_from_mast_row
+    obs = observation_from_mast_row(_fake_mast_row())
+    return MastLoadResult(available=True, observation=obs,
+                          reason="fake metadata load",
+                          queried_at="2027-01-02T00:00:00Z",
+                          mission="roman_wfi", cone={})
+
+
+def _fake_loader_empty(**_kw):
+    from oar.mast_loader import MastLoadResult
+    return MastLoadResult(available=False, observation=None,
+                          reason="No public roman_wfi products in cone (0 rows)",
+                          queried_at="2027-01-02T00:00:00Z",
+                          mission="roman_wfi", cone={})
+
+
+def test_mast_row_parsing_detector_epoch_and_identity():
+    from oar.mast_loader import observation_from_mast_row, parse_detector_id
+    assert parse_detector_id("WFI14") == 14
+    assert parse_detector_id("WFI03") == 3
+    assert parse_detector_id("nonsense") == 1
+    assert parse_detector_id(None) == 1
+    obs = observation_from_mast_row(_fake_mast_row())
+    assert obs.product_id == "r0101003003001001001_0001_wfi14_dark"
+    assert obs.survey_id == "1010" and obs.detector_id == 14
+    assert obs.origin == "STSCI/SOC"
+    assert obs.ra_deg == pytest.approx(266.41276, abs=1e-6)
+    assert obs.dec_deg == pytest.approx(-28.95810, abs=1e-6)
+    assert obs.epoch_mjd > 60000  # converted from visit_start_time ISO
+
+
+def test_live_payload_from_real_mast_metadata_only():
+    """source_mode=live with a real MAST row: live event, no fixture
+    provenance, signature valid, honest metadata-only screen (no candidate,
+    no invented pixels), green Roman flag, full MAST provenance block."""
+    payload = build_status_payload(seed=2407, source_mode="live",
+                                   mast_loader=_fake_loader_metadata_only)
+    assert payload["source_mode"] == "live"
+    assert payload["fixture"] == {"generator_version": None, "seed": None,
+                                  "fixture_sha256": None}
+    event = payload["event"]
+    assert event["source_mode"] == "live"
+    assert event["fixture_provenance"] is None
+    assert event["mast_product_id"] == "r0101003003001001001_0001_wfi14_dark"
+    assert event["survey_id"] == "1010"
+    assert event["detector_id"] == 14
+    assert event["sky_coords"]["ra_deg"] == pytest.approx(266.41276, abs=1e-6)
+    assert event["sky_coords"]["wcs_version"] == "mast-wcs-1"
+    assert payload["signature_valid"] is True
+    # Metadata-only: pixels were never loaded, so nothing is screened in.
+    assert payload["candidate_detected"] is False
+    assert event["verification_level"] == "N0"
+    assert payload["report_flags"]["roman_scan"]["level"] == "green"
+    src = payload["data_sources"]["roman_telescope"]
+    assert src["live_feed"] is True and src["source_mode"] == "live"
+    assert src["fixture_sha256"] is None
+    mast = src["mast"]
+    assert mast["available"] is True
+    assert mast["archive_page"] == "https://archive.stsci.edu/missions-and-data/roman"
+    assert mast["product"]["product_id"] == event["mast_product_id"]
+    assert mast["product"]["origin"] == "STSCI/SOC"
+    assert mast["product"]["pixel_analysis"] == "not_run_metadata_only"
+    assert len(mast["product"]["content_sha256"]) == 64
+
+
+def test_live_payload_with_pixels_screens_candidate_but_stays_yellow():
+    """Downloaded pixels feed the same screen: a bright peak is a
+    provisional candidate at N1 -> YELLOW (never RED without calibration)."""
+    payload = build_status_payload(seed=2407, source_mode="live",
+                                   mast_loader=_fake_loader_with_pixels)
+    assert payload["source_mode"] == "live"
+    assert payload["candidate_detected"] is True
+    assert payload["event"]["verification_level"] == "N1"
+    assert payload["report_flags"]["roman_scan"]["level"] == "yellow"
+    assert payload["data_sources"]["roman_telescope"]["mast"]["product"]["pixel_analysis"] == "screened"
+    snr = payload["event"]["statistical_guarantees"]["snr_local"]
+    assert 5.0 <= snr < 1e6  # robust-normalized, no MAD==0 explosion
+
+
+def test_live_request_falls_back_honestly_when_mast_unavailable():
+    """Empty cone / unreachable archive: payload stays synthetic and says
+    why - synthetic data is never labelled live."""
+    payload = build_status_payload(seed=2407, source_mode="live",
+                                   mast_loader=_fake_loader_empty)
+    assert payload["source_mode"] == "synthetic"
+    assert payload["fixture"]["fixture_sha256"] is not None
+    src = payload["data_sources"]["roman_telescope"]
+    assert src["live_feed"] is False
+    assert src["mast"]["available"] is False
+    assert "0 rows" in src["mast"]["reason"]
+
+
+def test_homepage_labels_live_mast_payload():
+    """The static banner keeps the synthetic default wording, while the JS
+    switches to a payload-driven LIVE notice naming the MAST product."""
+    homepage = render_homepage()
+    assert "Synthetic demonstration" in homepage
+    assert "source-notice" in homepage
+    assert "LIVE · STScI/MAST" in homepage
+    assert "mastProduct.product_id" in homepage
+    assert "data_sources" in homepage
+    html_ids = set(re.findall(r'id="([^"]+)"', homepage))
+    js_ids = set(re.findall(r"byId\('([^']+)'\)", homepage))
+    assert js_ids <= html_ids
+    assert "innerHTML" not in homepage

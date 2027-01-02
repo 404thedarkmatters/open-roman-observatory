@@ -4,8 +4,11 @@ Moved out of the GitHub Actions workflow (where it was inline shell/Python)
 so homepage/docs rendering is importable and unit-tested: expected routes,
 JSON handling, fallback behaviour, HTML escaping, and synthetic labelling.
 
-The generated site is a static snapshot of the deterministic synthetic
-fixture. It does not poll MAST or publish live telemetry.
+The generated site is a static snapshot of the Roman pipeline payload:
+the deterministic synthetic fixture by default, or - only when the build
+explicitly requests ``--source-mode live`` - one real STScI/MAST
+observation loaded by ``oar.mast_loader``. The homepage banner is
+payload-driven and labels each mode honestly.
 """
 from __future__ import annotations
 
@@ -258,7 +261,7 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </style></head><body><main>
 <header class="topbar"><div class="brand">OAR<span>-24/7</span> · Open Roman Observatory</div>
 <nav><a href="#scan-report">Scan report</a><a href="#analysis-title">Image analysis</a><a href="#solar-system-title">Solar System scans</a><a href="#vigilante-title">Vigilante instrument</a><a href="#objects-title">Reference objects</a><a href="docs/">Documentation</a><a href="https://github.com/404thedarkmatters/open-roman-observatory">Source repository</a></nav></header>
-<p class="notice" role="note"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, does not poll MAST, and reports no validated detection. Analysis data is loaded automatically from the Roman telescope pipeline source at build time — see <code>report_flags</code> and <code>data_sources</code> in the raw payload.</p>
+<p class="notice" role="note" id="source-notice"><strong>Synthetic demonstration:</strong> the scan report below is generated from a deterministic synthetic fixture (seed 2407). It is not live Roman telemetry, and reports no validated detection. Analysis data is loaded automatically from the Roman telescope pipeline source at build time (synthetic fixture by default; a real STScI/MAST load only when the build requests <code>--source-mode live</code>) — see <code>report_flags</code> and <code>data_sources</code> in the raw payload.</p>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
   <div class="hero-top"><div><div class="eyebrow">Telescope scan report · Synthetic fixture</div>
@@ -420,8 +423,14 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('fact-survey').textContent = event.survey_id || '—';
   byId('fact-product').textContent = event.mast_product_id || '—';
   byId('fact-detector').textContent = event.detector_id != null ? `Detector ${event.detector_id}` : '—';
-  byId('source-mode').textContent = synthetic ? 'SYNTHETIC' : 'SOURCE UNVERIFIED';
-  byId('source-detail').textContent = synthetic ? 'Deterministic fixture · no live telescope feed' : declaredSourceMode ? 'Declared source mode; verify provenance before operational use' : 'No declared source mode; check provenance before operational use';
+  const mastSrc = ((data.data_sources || {}).roman_telescope || {}).mast || {};
+  const mastProduct = mastSrc.product || {};
+  byId('source-mode').textContent = synthetic ? 'SYNTHETIC' : declaredSourceMode === 'live' ? 'LIVE · STScI/MAST' : declaredSourceMode === 'archive' ? 'ARCHIVE · STScI/MAST' : 'SOURCE UNVERIFIED';
+  byId('source-detail').textContent = synthetic ? 'Deterministic fixture · no live telescope feed' : mastProduct.product_id ? `MAST ${mastProduct.product_id} · origin ${mastProduct.origin || 'STSCI'} · pixels ${mastProduct.pixel_analysis || 'unknown'}` : declaredSourceMode ? 'Declared source mode; verify provenance before operational use' : 'No declared source mode; check provenance before operational use';
+  if (!synthetic && declaredSourceMode) {
+    const notice = byId('source-notice');
+    if (notice) notice.textContent = mastProduct.product_id ? `Live Roman data (STScI/MAST): product ${mastProduct.product_id} · origin ${mastProduct.origin || 'STSCI'} · detector ${mastProduct.detector_id ?? 'unknown'} · pixel analysis ${mastProduct.pixel_analysis || 'unknown'}. Loaded automatically at build time by oar.mast_loader; see data_sources in the raw payload. A provisional screen is not a validated detection.` : 'Live Roman data (STScI/MAST) loaded automatically at build time by oar.mast_loader; see data_sources in the raw payload.';
+  }
   // Stage timeline
   byId('stage-summary').textContent = stages.length ? `${completed} executed · ${stages.length - completed} skipped · in execution order` : 'No stage records found';
   byId('stage-list').replaceChildren(...stages.map(stage => {

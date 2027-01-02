@@ -2,6 +2,14 @@
 
 The included estimators are transparent fixture-level statistics, not validated
 Roman science pipelines. No LLM or neural inference is invoked here.
+
+Input observations are duck-typed (``data``/``var``/``dq`` planes plus
+``epoch_mjd``, ``drift_score`` and ``blind_seal_sha256``): the synthetic
+fixture (``source_mode=synthetic``, the default) and real MAST loads
+produced by ``oar.mast_loader`` (``source_mode=live``) run through the same
+stages. The mode is always explicit - never inferred from a product ID or
+URI substring - and live events carry no fixture provenance (the contract
+validator enforces this).
 """
 from __future__ import annotations
 
@@ -18,7 +26,7 @@ from .contracts import (
     FixtureProvenance, Instrument, Mode, Reproducibility, SkyCoordinates,
     SourceMode, StatisticalGuarantees, VerificationLevel, deterministic_event_id,
 )
-from .synthetic import FIXTURE_GENERATOR_VERSION, SyntheticObservation
+from .synthetic import FIXTURE_GENERATOR_VERSION
 
 
 @dataclass(frozen=True)
@@ -50,23 +58,39 @@ class MastSentinel:
 
 
 class H4RGCalibrator:
-    """Apply DQ/variance-aware fixture checks across all 18 detector planes."""
-    def inspect(self, obs: SyntheticObservation) -> dict[str, float | int | bool]:
+    """Apply DQ/variance-aware checks across all detector planes.
+
+    ``target_clean`` is evaluated at the candidate plane/pixel recorded on
+    the observation (``candidate_plane``/``candidate_row``/``candidate_col``
+    when present, else the historical synthetic default plane 0 at
+    (16, 16)), so a real single-detector MAST plane placed on its own
+    detector slot is screened where its data actually are.
+    """
+    @staticmethod
+    def candidate_location(obs: Any) -> tuple[int, int, int]:
+        plane = int(getattr(obs, "candidate_plane", 0) or 0)
+        row = int(getattr(obs, "candidate_row", 16) or 16)
+        col = int(getattr(obs, "candidate_col", 16) or 16)
+        return plane, row, col
+
+    def inspect(self, obs: Any) -> dict[str, float | int | bool]:
         valid = np.isfinite(obs.data) & np.isfinite(obs.var) & (obs.var > 0) & (obs.dq == 0)
+        plane, row, col = self.candidate_location(obs)
+        target_clean = bool(obs.dq[plane, row, col] == 0)
         return {"detector_count": int(obs.data.shape[0]),
                 "valid_fraction": float(valid.mean()),
-                "target_clean": bool(obs.dq[0, 16, 16] == 0)}
+                "target_clean": target_clean}
 
 
 class BlindInjectionDriftAgent:
     """Expose only the seal during inference; truth is read after the run."""
-    def inference_seal(self, obs: SyntheticObservation) -> str:
+    def inference_seal(self, obs: Any) -> str:
         return obs.blind_seal_sha256
 
-    def monitor_drift(self, obs: SyntheticObservation) -> float:
+    def monitor_drift(self, obs: Any) -> float:
         return obs.drift_score
 
-    def score_after_run(self, obs: SyntheticObservation, detected: bool) -> dict[str, object]:
+    def score_after_run(self, obs: Any, detected: bool) -> dict[str, object]:
         truth = obs.open_blind_audit()
         return {**truth, "detected": detected,
                 "recovered": bool(truth["injection_present"] and detected)}
@@ -82,7 +106,7 @@ class DarkMatterMapper:
 
 class ExoplanetHunter:
     """Summarize WFI/CGI fixture sensitivity without declaring a planet."""
-    def assess_cgi(self, obs: SyntheticObservation) -> dict[str, float]:
+    def assess_cgi(self, obs: Any) -> dict[str, float]:
         return {"inner_working_angle_arcsec": float(obs.cgi_separation_arcsec.min()),
                 "outer_working_angle_arcsec": float(obs.cgi_separation_arcsec.max()),
                 "median_contrast_limit": float(np.median(obs.cgi_contrast_limit))}
@@ -113,8 +137,9 @@ class AnomalyDetector:
 
 class ArtifactSkeptic:
     """Deterministic local artifact veto; may veto, never upgrade a candidate."""
-    def evaluate(self, obs: SyntheticObservation, snr: float) -> tuple[ArtifactCheck, ...]:
-        target_clean = bool(obs.dq[0, 16, 16] == 0)
+    def evaluate(self, obs: Any, snr: float) -> tuple[ArtifactCheck, ...]:
+        plane, row, col = H4RGCalibrator.candidate_location(obs)
+        target_clean = bool(obs.dq[plane, row, col] == 0)
         snr_pass = bool(snr >= 5.0)
         return (
             ArtifactCheck(name="target_dq_clear", measured_value=target_clean,
@@ -220,24 +245,52 @@ class OARPipeline:
         self.writer = ScientificWriter()
         self.publisher = LivePublisher()
 
-    def run(self, obs: SyntheticObservation, *, product_id: str = "synthetic-roman-product",
+    def run(self, obs: Any, *, product_id: str = "synthetic-roman-product",
             survey_id: str = "synthetic-survey", input_uri: str = "synthetic://roman/fixture",
             instrument: Instrument = Instrument.WFI, mode: Mode = Mode.imaging,
             ra_deg: float = 10.0, dec_deg: float = -20.0,
-            detector_id: int | str = 1) -> PipelineResult:
+            detector_id: int | str = 1, source_mode: SourceMode = SourceMode.synthetic,
+            fixture_provenance: FixtureProvenance | None = None,
+            wcs_version: str | None = None,
+            pos_err_arcsec: float = 0.1,
+            timestamp_utc: datetime | None = None) -> PipelineResult:
+        """Screen one observation through the deterministic cascade.
+
+        ``source_mode`` defaults to ``synthetic`` (the historical behaviour,
+        unchanged for existing callers/tests). Live/archive runs pass
+        ``source_mode=SourceMode.live`` (or ``archive``) with real product
+        metadata; the event then carries ``fixture_provenance=None`` (or an
+        explicitly supplied provenance for synthetic runs). A synthetic run
+        without an explicit provenance derives one from the fixture
+        observation, exactly as before.
+        """
         if not self.sentinel.inspect(product_id, input_uri):
             raise ValueError("product_id and input_uri are required")
         if instrument == Instrument.CGI:
             mode, detector_id = Mode.coronagraphy, "CGI"
         elif not isinstance(detector_id, int) or not 1 <= detector_id <= 18:
             raise ValueError("WFI detector_id must be in 1..18")
-        stages: list[StageRecord] = [StageRecord("mast_sentinel", True, 0.1, "metadata gate only; no archive polling")]
+        if source_mode != SourceMode.synthetic and fixture_provenance is not None:
+            raise ValueError("fixture_provenance is only valid for synthetic events")
+        if source_mode == SourceMode.synthetic and fixture_provenance is None:
+            fixture_provenance = FixtureProvenance(
+                generator_version=FIXTURE_GENERATOR_VERSION,
+                seed=obs.seed,
+                fixture_sha256=obs.fixture_sha256(),
+            )
+        plane, row, col = H4RGCalibrator.candidate_location(obs)
+        stages: list[StageRecord] = [StageRecord(
+            "mast_sentinel", True, 0.1,
+            "metadata gate only; no archive polling" if source_mode == SourceMode.synthetic
+            else "real MAST product metadata loaded by oar.mast_loader (opt-in live)")]
         cal = self.calibrator.inspect(obs)
-        stages.append(StageRecord("h4rg_calibration", True, 0.5, "DQ/variance checks over 18 fixture planes"))
-        # Fixed candidate location is deliberately explicit in this synthetic fixture.
-        local = obs.data[0, 15:18, 15:18]
-        local_var = obs.var[0, 15:18, 15:18]
-        snr = float((local.max() - 100.0) / math.sqrt(float(local_var.max())))
+        stages.append(StageRecord("h4rg_calibration", True, 0.5, "DQ/variance checks over detector planes"))
+        # Candidate location is explicit on the observation (synthetic
+        # fixture default: plane 0, pixel (16, 16); MAST loads: the loaded
+        # plane's own detector slot at its brightest interior pixel).
+        local = obs.data[plane, max(row - 1, 0):row + 2, max(col - 1, 0):col + 2]
+        local_var = obs.var[plane, max(row - 1, 0):row + 2, max(col - 1, 0):col + 2]
+        snr = max(0.0, float((local.max() - 100.0) / math.sqrt(float(local_var.max()))))
         candidate = bool(cal["target_clean"] and snr >= 5.0)
         stages.append(StageRecord("deterministic_triage", True, 0.2, f"local SNR={snr:.3f}"))
 
@@ -265,18 +318,16 @@ class OARPipeline:
         if (level == VerificationLevel.N1 and not matched and self.calibration_id is not None
                 and q_value <= self.fdr_q_max):
             level = VerificationLevel.N2
-        coord = SkyCoordinates(ra_deg=ra_deg, dec_deg=dec_deg, pos_err_arcsec=0.1,
-                               wcs_version="synthetic-wcs-1")
+        coord = SkyCoordinates(
+            ra_deg=ra_deg, dec_deg=dec_deg, pos_err_arcsec=pos_err_arcsec,
+            wcs_version=wcs_version or ("synthetic-wcs-1" if source_mode == SourceMode.synthetic
+                                        else "mast-wcs-1"))
         event = EventContract(
             event_id=deterministic_event_id(ra_deg, dec_deg, obs.epoch_mjd),
-            timestamp_utc=datetime.now(timezone.utc), epoch_mjd=obs.epoch_mjd,
+            timestamp_utc=timestamp_utc or datetime.now(timezone.utc), epoch_mjd=obs.epoch_mjd,
             mast_product_id=product_id, survey_id=survey_id, instrument=instrument,
-            source_mode=SourceMode.synthetic,
-            fixture_provenance=FixtureProvenance(
-                generator_version=FIXTURE_GENERATOR_VERSION,
-                seed=obs.seed,
-                fixture_sha256=obs.fixture_sha256(),
-            ),
+            source_mode=source_mode,
+            fixture_provenance=fixture_provenance,
             mode=mode, detector_id=detector_id, sky_coords=coord,
             statistical_guarantees=StatisticalGuarantees(
                 calibration_status="calibrated" if self.calibration_id is not None else "uncalibrated",
