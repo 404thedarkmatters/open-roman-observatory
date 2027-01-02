@@ -97,12 +97,15 @@ def build_report_flags(*, candidate_detected: bool, vetoed: bool,
                        source_mode: str | None,
                        telescope_images: list[dict[str, Any]] | None = None,
                        solar_system_scans: list[dict[str, Any]] | None = None,
-                       vigilante: dict[str, Any] | None = None) -> dict[str, Any]:
+                       vigilante: dict[str, Any] | None = None,
+                       time_domain: dict[str, Any] | None = None) -> dict[str, Any]:
     """Assemble the per-report flags object stored in ``status.json``.
 
     ``vigilante`` is passed through from ``oar.vigilante`` (its own flag logic
-    classifies user detections); the other flags are derived here from the
-    automatically loaded Roman payload and the diagnostic analyses.
+    classifies user detections) and ``time_domain`` from
+    ``oar.time_domain`` (its own flag logic classifies sequence anomalies);
+    the other flags are derived here from the automatically loaded Roman
+    payload and the diagnostic analyses.
     """
     flags: dict[str, Any] = {
         "legend": dict(FLAG_LEGEND),
@@ -127,6 +130,8 @@ def build_report_flags(*, candidate_detected: bool, vetoed: bool,
     }
     if vigilante is not None and isinstance(vigilante.get("report_flag"), dict):
         flags["vigilante"] = vigilante["report_flag"]
+    if time_domain is not None and isinstance(time_domain.get("report_flag"), dict):
+        flags["time_domain"] = time_domain["report_flag"]
     return flags
 
 

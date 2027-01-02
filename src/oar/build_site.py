@@ -24,6 +24,7 @@ from .cli import build_status_payload
 from .image_analysis import build_telescope_image_analysis
 from .solar_system import SOLAR_SYSTEM_ZONES, build_solar_system_scans
 from .sitegen import write_site
+from .time_domain import build_time_domain_section
 from .vigilante import build_vigilante_section
 
 ROMAN_FIELD_ASSETS = (
@@ -95,6 +96,10 @@ def main(argv: list[str] | None = None) -> None:
                         help="MAST cone centre Dec deg (live mode)")
     parser.add_argument("--mast-radius-arcmin", type=float, default=28.0,
                         help="MAST cone radius arcmin, capped at 30 (live mode)")
+    parser.add_argument("--time-domain-live", action="store_true",
+                        help="Also search MAST for repeated observations of the "
+                             "time-domain field (metadata only; the pixel stages "
+                             "still run on the seeded simulated sequence)")
     args = parser.parse_args(argv)
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -129,9 +134,22 @@ def main(argv: list[str] | None = None) -> None:
             detections_csv=repo_root / "data" / "vigilante" / "detections.csv")
     except ImportError:
         vigilante_report, vigilante_assets = None, {}
+    # Time-domain sequence pipeline: MAST repeated-field search (opt-in
+    # metadata) -> WCS/centroid alignment -> median-reference difference
+    # imaging -> anomaly detection (fixed brightenings, linear and
+    # accelerating movers) -> cosmic-ray/hot-pixel veto -> difference GIF
+    # + light curves. Offline by default (seeded simulated sequence).
+    try:
+        time_domain_report, time_domain_assets = build_time_domain_section(
+            repo_root, seed=args.seed, live=bool(args.time_domain_live),
+            ra_deg=args.mast_ra, dec_deg=args.mast_dec,
+            mast_radius_arcmin=args.mast_radius_arcmin)
+    except ImportError:
+        time_domain_report, time_domain_assets = None, {}
     payload = build_status_payload(seed=args.seed, telescope_images=telescope_images,
                                    solar_system_scans=solar_system_scans,
                                    vigilante=vigilante_report,
+                                   time_domain=time_domain_report,
                                    source_mode=args.source_mode,
                                    mast_ra_deg=args.mast_ra, mast_dec_deg=args.mast_dec,
                                    mast_radius_arcmin=args.mast_radius_arcmin)
@@ -140,6 +158,7 @@ def main(argv: list[str] | None = None) -> None:
     assets.update(analysis_assets)
     assets.update(solar_assets)
     assets.update(vigilante_assets)
+    assets.update(time_domain_assets)
     manifest = write_site(
         Path(args.output_dir),
         status_payload=payload,

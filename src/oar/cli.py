@@ -13,6 +13,7 @@ from .synthetic import generate_synthetic_observation
 def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | None = None,
                          solar_system_scans: list[dict] | None = None,
                          vigilante: dict | None = None,
+                         time_domain: dict | None = None,
                          source_mode: str = "synthetic",
                          mast_ra_deg: float = 266.4, mast_dec_deg: float = -29.0,
                          mast_radius_arcmin: float = 28.0,
@@ -39,8 +40,9 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
     imagery (see ``oar.image_analysis``); ``solar_system_scans`` carries the
     sequential Solar System zone scans (see ``oar.solar_system``);
     ``vigilante`` carries the Solar System vigilante instrument report
-    (see ``oar.vigilante``). When omitted, the keys are absent and the
-    homepage degrades gracefully.
+    (see ``oar.vigilante``); ``time_domain`` carries the time-domain
+    sequence pipeline report (see ``oar.time_domain``). When omitted, the
+    keys are absent and the homepage degrades gracefully.
 
     Analysis data is loaded automatically from the Roman telescope pipeline
     source above at build time (no manual step): every Roman-derived number,
@@ -106,6 +108,8 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
         payload["solar_system_scans"] = solar_system_scans
     if vigilante is not None:
         payload["vigilante"] = vigilante
+    if time_domain is not None:
+        payload["time_domain"] = time_domain
     # Automatic Roman data source: flags + provenance derived from the
     # pipeline result just loaded (see oar.report_flags).
     payload["report_flags"] = build_report_flags(
@@ -116,6 +120,7 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
         telescope_images=telescope_images,
         solar_system_scans=solar_system_scans,
         vigilante=vigilante,
+        time_domain=time_domain,
     )
     payload["data_sources"] = roman_data_source(
         source_mode=result.source_mode,

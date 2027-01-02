@@ -17,6 +17,7 @@ test = ["pytest>=8.0", "Markdown>=3.7", "Pillow>=10"]
 site = ["Markdown>=3.7", "Pillow>=10"]
 fits = ["astropy>=6.0", "fsspec>=2024.2"]
 mast = ["astroquery>=0.4.12"]  # live STScI/MAST loader (oar.mast_loader); optional
+timedomain = ["astropy>=6.0", "astroquery>=0.4.12", "reproject>=0.14", "astroalign>=2.0"]  # time-domain sequence pipeline (oar.time_domain); optional
 asdf = ["asdf>=3.0", "fsspec>=2024.2"]
 
 [project.scripts]
