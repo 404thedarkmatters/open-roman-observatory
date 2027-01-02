@@ -832,6 +832,20 @@ def test_mast_row_parsing_detector_epoch_and_identity():
     assert obs.epoch_mjd > 60000  # converted from visit_start_time ISO
 
 
+def test_archive_provenance_and_display():
+    payload = build_status_payload(source_mode="archive", mast_loader=_fake_loader_metadata_only)
+    origin = payload["data_sources"]["roman_telescope"]
+    assert origin["source_mode"] == payload["event"]["source_mode"] == "archive"
+    assert origin["live_feed"] is False
+    assert "mast_loader" in origin["loader"] and "synthetic" not in origin["loader"]
+    assert origin["fixture_sha256"] is None
+    assert origin["mast"]["product"]["product_id"] == payload["event"]["mast_product_id"]
+    html = render_homepage()
+    assert "declaredSourceMode === 'archive' ? 'Archived Roman data'" in html
+    assert "Telescope scan report · Synthetic fixture" not in html
+    assert "Report 01 source unverified" in html
+
+
 def test_live_payload_from_real_mast_metadata_only():
     """source_mode=live with a real MAST row: live event, no fixture
     provenance, signature valid, honest metadata-only screen (no candidate,

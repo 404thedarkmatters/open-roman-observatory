@@ -28,10 +28,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
           cache: pip
@@ -57,17 +57,19 @@ jobs:
           result = load_mast_observation()
           print(f"MAST available={result.available}")
           print(f"MAST reason: {result.reason}")
+          if not result.available:
+              raise SystemExit("MAST unavailable. Continuing with offline publication.")
           if result.observation is not None:
               obs = result.observation
               print(f"MAST product: {obs.product_id} origin={obs.origin} detector={obs.detector_id}")
           PY
       - name: Build documentation and synthetic status interface
         run: python -m oar.build_site site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site
   deploy:
-    if: github.repository == github.event.repository.full_name
+    if: github.repository == '404thedarkmatters/open-roman-observatory' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,4 +81,4 @@ jobs:
       id-token: write
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1

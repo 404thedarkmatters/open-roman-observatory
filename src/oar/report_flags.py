@@ -144,7 +144,7 @@ def roman_data_source(*, source_mode: str | None,
     telescope pipeline source feeds every Roman-derived number on the page -
     the seeded synthetic fixture by default
     (``oar.synthetic.generate_synthetic_observation`` + ``OARPipeline.run``),
-    or, when ``source_mode="live"`` is requested, a real STScI/MAST load via
+    or, when live or archive mode is requested, a real STScI/MAST load via
     ``oar.mast_loader.load_mast_observation`` (``mast_block`` carries the
     per-product provenance; see ``oar.mast_loader.mast_provenance_block``).
     ``source_mode``/``fixture_sha256`` keep the honesty labelling attached
@@ -155,15 +155,15 @@ def roman_data_source(*, source_mode: str | None,
         "roman_telescope": {
             "auto_loaded": True,
             "loader": ("oar.cli.build_status_payload -> oar.mast_loader.load_mast_observation "
-                       "+ OARPipeline.run (live MAST)"
-                       if source_mode == "live" else
+                       f"+ OARPipeline.run ({source_mode} MAST)"
+                       if source_mode in ("live", "archive") else
                        "oar.cli.build_status_payload -> oar.synthetic.generate_synthetic_observation + OARPipeline.run"),
             "source_mode": source_mode,
             "fixture_sha256": fixture_sha256,
             "live_feed": source_mode == "live",
             "note": (
                 "Analysis data is loaded automatically from the Roman telescope "
-                "pipeline source at build time. Live payloads are loaded from "
+                "pipeline source at build time. Live and archive payloads are loaded from "
                 "the official STScI/MAST archive (see the mast block in this "
                 "payload); synthetic payloads are the seeded deterministic "
                 "fixture (not live telemetry)."

@@ -442,9 +442,9 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </div></section>
 
 <section class="report-hero" id="scan-report" aria-labelledby="report-title">
-  <div class="hero-top"><div><span class="report-kicker">Report 01 · Roman telescope scan</span><div class="eyebrow">Telescope scan report · Synthetic fixture</div>
+  <div class="hero-top"><div><span class="report-kicker">Report 01 · Roman telescope scan</span><div class="eyebrow">Telescope scan report</div>
   <h1 id="report-title">Scan report</h1>
-  <p class="hero-sub">What the OAR pipeline found after scanning this (synthetic) observation — verdict, evidence, and every stage it ran, in order.</p></div>
+  <p class="hero-sub">What the OAR pipeline found after scanning this observation — verdict, evidence, and every stage it ran, in order.</p></div>
   <span id="page-state" class="connection" role="status" aria-live="polite">Connecting…</span></div>
 
   <div class="verdict" aria-label="Scan verdict summary">
@@ -464,14 +464,14 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 </section>
 
 <section class="card" aria-labelledby="obs-title"><span class="badge">Observation</span><h2 id="obs-title">What was scanned</h2>
-<p class="section-intro">The telescope observation behind this report. Values are read from the signed event in <code>status.json</code>; in this synthetic snapshot they describe the fixture, not a real Roman pointing.</p>
+<p class="section-intro">The telescope observation behind this report. Values are read from the signed event in <code>status.json</code>. Check the source and product identity below.</p>
 <div class="fact-grid">
   <article class="fact"><span>Instrument</span><strong id="fact-instrument">—</strong><small id="fact-mode">Mode pending</small></article>
   <article class="fact"><span>Sky position (RA · Dec)</span><strong id="fact-coords">—</strong><small id="fact-coords-detail">WCS pending</small></article>
   <article class="fact"><span>Observed at (UTC)</span><strong id="fact-time">—</strong><small id="fact-epoch">Epoch pending</small></article>
   <article class="fact"><span>Survey / product</span><strong id="fact-survey">—</strong><small><code id="fact-product">—</code></small></article>
   <article class="fact"><span>Detector</span><strong id="fact-detector">—</strong><small>Fixture detector plane</small></article>
-  <article class="fact"><span>Data source</span><strong id="source-mode">Checking…</strong><small id="source-detail">Synthetic fixture status</small></article>
+  <article class="fact"><span>Data source</span><strong id="source-mode">Checking…</strong><small id="source-detail">Checking provenance…</small></article>
 </div></section>
 
 <section class="card" aria-labelledby="timeline-title"><div class="eyebrow">Pipeline timeline</div><h2 id="timeline-title">How the scan was processed</h2>
@@ -755,9 +755,13 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   const mastProduct = mastSrc.product || {};
   byId('source-mode').textContent = synthetic ? 'SYNTHETIC' : declaredSourceMode === 'live' ? 'LIVE · STScI/MAST' : declaredSourceMode === 'archive' ? 'ARCHIVE · STScI/MAST' : 'SOURCE UNVERIFIED';
   byId('source-detail').textContent = synthetic ? 'Deterministic fixture · no live telescope feed' : mastProduct.product_id ? `MAST ${mastProduct.product_id} · origin ${mastProduct.origin || 'STSCI'} · pixels ${mastProduct.pixel_analysis || 'unknown'}` : declaredSourceMode ? 'Declared source mode; verify provenance before operational use' : 'No declared source mode; check provenance before operational use';
-  if (!synthetic && declaredSourceMode) {
-    const notice = byId('source-notice');
-    if (notice) notice.textContent = mastProduct.product_id ? `Live Roman data (STScI/MAST): product ${mastProduct.product_id} · origin ${mastProduct.origin || 'STSCI'} · detector ${mastProduct.detector_id ?? 'unknown'} · pixel analysis ${mastProduct.pixel_analysis || 'unknown'}. Loaded automatically at build time by oar.mast_loader; see data_sources in the raw payload. A provisional screen is not a validated detection. Report 05 remains on its seeded simulated sequence unless a real MAST sequence is explicitly requested.` : 'Live Roman data (STScI/MAST) loaded automatically at build time by oar.mast_loader; see data_sources in the raw payload. Report 05 remains on its seeded simulated sequence unless a real MAST sequence is explicitly requested.';
+  const notice = byId('source-notice');
+  if (notice && !synthetic) {
+    const label = declaredSourceMode === 'archive' ? 'Archived Roman data' :
+      declaredSourceMode === 'live' ? 'Live Roman data' : null;
+    notice.textContent = label && mastProduct.product_id
+      ? `${label} (STScI/MAST): product ${mastProduct.product_id} · origin ${mastProduct.origin || 'unknown'} · detector ${mastProduct.detector_id ?? 'unknown'} · pixel analysis ${mastProduct.pixel_analysis || 'unknown'}. Report 01 is a provisional screen. Check Report 05 separately for its sequence source.`
+      : 'Report 01 source unverified. Check the provenance in status.json before interpreting these results.';
   }
   // Stage timeline
   byId('stage-summary').textContent = stages.length ? `${completed} executed · ${stages.length - completed} skipped · in execution order` : 'No stage records found';
