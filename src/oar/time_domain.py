@@ -963,6 +963,166 @@ def time_domain_flag(*, source: str, tracklets: list[Tracklet]) -> dict[str, str
             "meaning": "Candidate(s) detected in the sequence and shown with detailed analysis, but the data are simulated/provisional — reanalysis on real MAST sequences is needed before any discovery claim."}
 
 
+def render_reference_png(reference: np.ndarray, *, scale: int = 3) -> bytes:
+    """Median reference (coadd) panel: robust stretch, nearest upscale."""
+    from PIL import Image  # noqa: PLC0415
+    arr = _stretch_to_bytes(np.asarray(reference, dtype=float), clip_sigma=12.0)
+    img = Image.fromarray(arr, mode="L").convert("RGB")
+    if scale > 1:
+        img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
+    import io
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _draw_tracklet_boxes(diff: np.ndarray, tracklets: list[Tracklet],
+                         frame_index: int, *, scale: int = 3,
+                         box_half_px: float = 6.0) -> bytes:
+    """Difference frame with boxes at this epoch's candidate positions."""
+    from PIL import Image, ImageDraw  # noqa: PLC0415
+    arr = _stretch_to_bytes(diff)
+    img = Image.fromarray(arr, mode="L").convert("RGB")
+    if scale > 1:
+        img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
+    draw = ImageDraw.Draw(img)
+    colors = {"fixed_brightening": (255, 80, 80),
+              "linear_mover": (80, 220, 120),
+              "accelerating_mover": (80, 200, 255)}
+    for tr in tracklets:
+        for det in tr.detections:
+            if det.frame_index != frame_index:
+                continue
+            color = colors.get(tr.classification, (255, 255, 255))
+            cx, cy = det.col * scale, det.row * scale
+            h = box_half_px * scale
+            draw.rectangle([cx - h, cy - h, cx + h, cy + h], outline=color, width=2)
+            draw.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=color)
+    import io
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def render_trajectory_png(tracklet: Tracklet, *, title: str = "",
+                          width: int = 720, height: int = 360) -> bytes:
+    """Trajectory tracking chart: col (x) vs row (y) pixel positions."""
+    pts = tracklet.light_curve or []
+    if not pts:
+        pts = [{"frame_index": 0, "row_px": 0.0, "col_px": 0.0}]
+    try:
+        import matplotlib  # noqa: PLC0415 - optional
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt  # noqa: PLC0415
+        fig, ax = plt.subplots(figsize=(width / 100.0, height / 100.0))
+        xs = [p["col_px"] for p in pts]
+        ys = [p["row_px"] for p in pts]
+        ax.plot(xs, ys, marker="o")
+        for p in pts:
+            ax.annotate(f"F{p['frame_index']}", (p["col_px"], p["row_px"]),
+                        fontsize=7)
+        ax.set_xlabel("column (pixel)")
+        ax.set_ylabel("row (pixel)")
+        ax.invert_yaxis()
+        ax.set_title(title or tracklet.classification)
+        ax.grid(True, alpha=0.3)
+        import io
+        buffer = io.BytesIO()
+        fig.savefig(buffer, format="png", dpi=100)
+        plt.close(fig)
+        return buffer.getvalue()
+    except Exception:
+        pass
+    from PIL import Image, ImageDraw  # noqa: PLC0415
+    img = Image.new("RGB", (width, height), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    margin = 40
+    xs = [float(p["col_px"]) for p in pts]
+    ys = [float(p["row_px"]) for p in pts]
+    x_min, x_max = min(xs), max(xs)
+    y_min, y_max = min(ys), max(ys)
+    if y_max <= y_min:
+        y_max = y_min + 1.0
+    if x_max <= x_min:
+        x_max = x_min + 1.0
+    draw.rectangle([margin, margin, width - margin, height - margin],
+                   outline=(60, 60, 60))
+    coords = []
+    for x, y in zip(xs, ys):
+        px = margin + (x - x_min) / (x_max - x_min) * (width - 2 * margin)
+        py = margin + (y - y_min) / (y_max - y_min) * (height - 2 * margin)
+        coords.append((px, py))
+    if len(coords) > 1:
+        draw.line(coords, fill=(20, 160, 80), width=2)
+    for (px, py), p in zip(coords, pts):
+        r = 4
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=(20, 160, 80), outline=(0, 90, 40))
+        draw.text((px + 6, py - 6), f"F{p['frame_index']}", fill=(0, 0, 0))
+    draw.text((margin, 8), (title or tracklet.classification)[:70], fill=(0, 0, 0))
+    import io
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def render_light_curve_mjd_png(tracklet: Tracklet, *, title: str = "",
+                               width: int = 720, height: int = 360) -> bytes:
+    """Light curve: difference flux vs epoch MJD (with error-free points)."""
+    pts = tracklet.light_curve or []
+    if not pts:
+        pts = [{"epoch_mjd": 0.0, "flux_dn": 0.0}]
+    try:
+        import matplotlib  # noqa: PLC0415 - optional
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt  # noqa: PLC0415
+        fig, ax = plt.subplots(figsize=(width / 100.0, height / 100.0))
+        xs = [p["epoch_mjd"] for p in pts]
+        ys = [p["flux_dn"] for p in pts]
+        ax.plot(xs, ys, marker="o")
+        ax.set_xlabel("epoch MJD")
+        ax.set_ylabel("difference flux (DN)")
+        ax.set_title(title or tracklet.classification)
+        ax.grid(True, alpha=0.3)
+        import io
+        buffer = io.BytesIO()
+        fig.savefig(buffer, format="png", dpi=100)
+        plt.close(fig)
+        return buffer.getvalue()
+    except Exception:
+        pass
+    from PIL import Image, ImageDraw  # noqa: PLC0415
+    img = Image.new("RGB", (width, height), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    margin = 40
+    xs = [float(p["epoch_mjd"]) for p in pts]
+    ys = [float(p["flux_dn"]) for p in pts]
+    x_min, x_max = min(xs), max(xs)
+    y_min, y_max = min(0.0, min(ys)), max(ys)
+    if y_max <= y_min:
+        y_max = y_min + 1.0
+    if x_max <= x_min:
+        x_max = x_min + 1.0
+    draw.rectangle([margin, margin, width - margin, height - margin],
+                   outline=(60, 60, 60))
+    coords = []
+    for x, y in zip(xs, ys):
+        px = margin + (x - x_min) / (x_max - x_min) * (width - 2 * margin)
+        py = (height - margin) - (y - y_min) / (y_max - y_min) * (height - 2 * margin)
+        coords.append((px, py))
+    if len(coords) > 1:
+        draw.line(coords, fill=(20, 80, 200), width=2)
+    for px, py in coords:
+        r = 4
+        draw.ellipse([px - r, py - r, px + r, py + r],
+                     fill=(200, 40, 40), outline=(120, 0, 0))
+    draw.text((margin, 8), (title or tracklet.classification)[:70], fill=(0, 0, 0))
+    import io
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 def run_time_domain_pipeline(frames: list[Frame], *, source: str = "simulated",
                              truth: dict[str, Any] | None = None,
                              pixel_scale_arcsec: float = DEFAULT_PIXEL_SCALE_ARCSEC,
@@ -991,6 +1151,22 @@ def run_time_domain_pipeline(frames: list[Frame], *, source: str = "simulated",
     gif_bytes = render_difference_gif(differences, scale=gif_scale)
     assets["assets/time-domain/difference.gif"] = gif_bytes
 
+    # Dashboard panels (Roman-TDA layout): median reference + annotated
+    # difference at the richest epoch (most kept detections).
+    reference = (np.median(np.stack([f.data for f in aligned]), axis=0)
+                 if aligned else np.zeros((1, 1)))
+    assets["assets/time-domain/reference.png"] = render_reference_png(
+        reference, scale=gif_scale)
+    per_frame: dict[int, int] = {}
+    for det in kept:
+        per_frame[det.frame_index] = per_frame.get(det.frame_index, 0) + 1
+    peak_frame_index = (max(per_frame, key=lambda k: per_frame[k])
+                        if per_frame else 0)
+    if differences:
+        assets["assets/time-domain/difference-annotated.png"] = \
+            _draw_tracklet_boxes(differences[peak_frame_index], tracklets,
+                                 peak_frame_index, scale=gif_scale)
+
     for n, tr in enumerate(tracklets, start=1):
         entry: dict[str, Any] = {
             "candidate_id": f"TD-{n:03d}",
@@ -1013,6 +1189,18 @@ def run_time_domain_pipeline(frames: list[Frame], *, source: str = "simulated",
                 assets[f"assets/time-domain/{lc_name}"] = render_light_curve_png(
                     tr, title=f"TD-{n:03d} {tr.classification}")
             entry["light_curve_image"] = f"assets/time-domain/{lc_name}"
+            traj_name = f"trajectory-{entry['candidate_id'].lower()}.png"
+            if f"assets/time-domain/{traj_name}" not in assets:
+                assets[f"assets/time-domain/{traj_name}"] = \
+                    render_trajectory_png(
+                        tr, title=f"TD-{n:03d} {tr.classification}")
+            entry["trajectory_image"] = f"assets/time-domain/{traj_name}"
+            mjd_name = f"lightcurve-mjd-{entry['candidate_id'].lower()}.png"
+            if f"assets/time-domain/{mjd_name}" not in assets:
+                assets[f"assets/time-domain/{mjd_name}"] = \
+                    render_light_curve_mjd_png(
+                        tr, title=f"TD-{n:03d} {tr.classification}")
+            entry["light_curve_mjd_image"] = f"assets/time-domain/{mjd_name}"
         candidates.append(entry)
 
     payload: dict[str, Any] = {
@@ -1043,6 +1231,29 @@ def run_time_domain_pipeline(frames: list[Frame], *, source: str = "simulated",
         },
         "candidates": candidates,
         "difference_gif": "assets/time-domain/difference.gif",
+        "reference_image": "assets/time-domain/reference.png",
+        "annotated_difference_image": "assets/time-domain/difference-annotated.png",
+        "dashboard": {
+            "target_name": ("Seeded simulated field (Roman WFI pixel scale)"
+                            if source == "simulated" else "MAST repeated field"),
+            "field_label": frames[0].label if frames else "",
+            "epochs": {
+                "n_frames": len(frames),
+                "first_mjd": round(frames[0].epoch_mjd, 6) if frames else None,
+                "last_mjd": round(frames[-1].epoch_mjd, 6) if frames else None,
+                "cadence_days": (round((frames[-1].epoch_mjd - frames[0].epoch_mjd) / (len(frames) - 1), 6)
+                                 if len(frames) > 1 else None),
+            },
+            "parameters": {
+                "alignment": align_info.get("method"),
+                "subtraction": subtract_info.get("method"),
+                "noise_filter": "cosmic-ray + hot-pixel + repeated-residual vetoes (on)",
+                "detection_threshold_sigma": snr_threshold,
+            },
+            "peak_difference_frame_index": peak_frame_index,
+            "peak_difference_epoch_mjd": (aligned[peak_frame_index].epoch_mjd
+                                          if aligned and 0 <= peak_frame_index < len(aligned) else None),
+        },
         "limitations": (
             "Difference-imaging prototype: OIS-style single-kernel + flux-scale "
             "matching (not a full Alard-Lupton basis), phase-correlation alignment "

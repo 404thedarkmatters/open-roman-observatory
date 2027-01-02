@@ -123,7 +123,9 @@ def test_difference_gif_and_light_curves_are_valid_images():
     assert gif.format == "GIF"
     assert getattr(gif, "n_frames", 1) == payload["sequence"]["n_frames"]
     lc_images = [k for k in assets if k.endswith(".png")]
-    assert len(lc_images) == 3
+    # dashboard panels (reference + annotated) + 3 light curves
+    # + 3 light curves vs MJD + 3 trajectory charts
+    assert len(lc_images) == 11
     for key in lc_images:
         img = Image.open(io.BytesIO(assets[key]))
         assert img.format == "PNG"
@@ -189,3 +191,31 @@ def test_tracklet_linking_classifies_motion():
     assert len(tracks) == 1
     assert tracks[0].classification == "linear_mover"
     assert abs(tracks[0].velocity_px_per_day[1] - 5.0) < 1.0
+
+
+def test_time_domain_dashboard_assets_and_payload():
+    payload, assets = build_time_domain_section()
+    dash = payload["dashboard"]
+    assert dash["epochs"]["n_frames"] == 8
+    assert dash["parameters"]["detection_threshold_sigma"] == 8.0
+    assert "assets/time-domain/reference.png" in assets
+    assert "assets/time-domain/difference-annotated.png" in assets
+    assert payload["reference_image"].endswith("reference.png")
+    assert payload["annotated_difference_image"].endswith("difference-annotated.png")
+    real = [c for c in payload["candidates"] if c["classification"] != "artifact"]
+    assert len(real) == 3
+    for cand in real:
+        assert cand["trajectory_image"].endswith(".png")
+        assert cand["light_curve_mjd_image"].endswith(".png")
+        assert cand["trajectory_image"] in assets
+        assert cand["light_curve_mjd_image"] in assets
+        assert cand["light_curve"] and "epoch_mjd" in cand["light_curve"][0]
+
+
+def test_homepage_time_domain_dashboard_present():
+    from oar.sitegen import HOMEPAGE_HTML
+    for needle in ("td-dash", "td-candidate-list", "td-detail-charts",
+                   "td-reference", "td-annotated", "td-target",
+                   "showTdCandidate", "light_curve_mjd_image",
+                   "trajectory_image", "td-annotated-cap"):
+        assert needle in HOMEPAGE_HTML, needle

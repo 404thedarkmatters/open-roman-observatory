@@ -310,6 +310,28 @@ nav a:hover{border-color:var(--accent)}
 .finder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem}
 .finder-grid figure{margin:0}.finder-grid img{display:block;width:100%;height:auto;background:#070b14;border:1px solid var(--line);border-radius:12px}
 .finder-grid figcaption{color:var(--muted);font-size:.78rem;margin-top:.45rem;line-height:1.45}
+.td-dash{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr) minmax(230px,300px);gap:1rem;margin-top:1rem;align-items:start}
+@media (max-width:1100px){.td-dash{grid-template-columns:1fr 1fr}}
+@media (max-width:720px){.td-dash{grid-template-columns:1fr}}
+.td-panel{background:#0b1220;border:1px solid var(--line);border-radius:14px;padding:.9rem}
+.td-panel h3{margin:.1rem 0 .7rem;font-size:.95rem}
+.td-param{display:block;margin-top:.65rem}
+.td-param span{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+.td-param strong{display:block;margin-top:.15rem;font-size:.88rem;word-break:break-word}
+.td-param small{display:block;color:var(--muted);font-size:.75rem;margin-top:.15rem}
+.td-imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.9rem}
+.td-imgs figure{margin:0}
+.td-imgs img{display:block;width:100%;height:auto;background:#070b14;border:1px solid var(--line);border-radius:10px}
+.td-imgs figcaption{color:var(--muted);font-size:.78rem;margin-top:.4rem;line-height:1.45}
+.td-cand-btn{display:block;width:100%;text-align:left;margin-top:.55rem;background:#0e1626;color:inherit;border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;cursor:pointer;font:inherit}
+.td-cand-btn:hover{border-color:#3d5a80}
+.td-cand-btn.active{border-color:#4da3ff;background:#12233d}
+.td-cand-btn .cid{font-weight:800}
+.td-cand-btn .hyp{display:block;color:var(--muted);font-size:.78rem;margin-top:.15rem}
+.td-detail-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1rem}
+.td-detail-charts figure{margin:0}
+.td-detail-charts img{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+.td-detail-charts figcaption{color:var(--muted);font-size:.78rem;margin-top:.4rem;line-height:1.45}
 details summary{color:var(--accent);cursor:pointer}
 pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;background:#0a1222;padding:1rem;border-radius:10px;font-size:.85rem}
 .foot{color:var(--muted);font-size:.82rem;text-align:center;margin-top:1.6rem}
@@ -493,13 +515,37 @@ pre{overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d4e0f7;backg
 <p class="section-intro">This is the project core: a full time-domain pipeline over a <strong>sequence of repeated observations of the same sky field</strong>. Stage 1 searches STScI/MAST (``astroquery.mast``) for repeated observations of one field — Roman WFI focus, with simulated equivalents for reproducible tests. Stage 2 aligns the frames astrometrically (WCS via ``reproject`` when available; bright-star centroid matching otherwise) so fixed stars land on the same pixels. Stage 3 subtracts a median reference with OIS-style flux/PSF matching, isolating only what changed. Stage 4 detects anomalies in the difference pixels — fixed-position brightenings (microlens/flash-like) and moving objects, including non-linear accelerating trajectories. Stage 5 vetoes cosmic rays and hot pixels. The animated GIF below plays the pixel subtraction frame by frame; each candidate carries its light curve.</p>
 <div class="zone-detail"><p><strong>Explored zone:</strong> one repeated field, eight epochs. By default the build runs the seeded, labelled simulated sequence (60 fixed stars, one planted flash, one linear mover, one accelerating mover, plus planted cosmic rays and hot pixels) so recovery can be measured against known truth. Real MAST sequences are opt-in (``--time-domain-live`` metadata search; FITS pixels only when explicitly downloaded) — simulated candidates are never upgraded to a discovery.</p></div>
 <p class="section-intro" id="time-domain-state">Loading time-domain pipeline report…</p>
+<div class="td-dash">
+  <aside class="td-panel" aria-label="Query and processing parameters">
+    <h3>1 · Query &amp; processing parameters</h3>
+    <span class="td-param"><span>Target</span><strong id="td-target">—</strong><small id="td-target-detail">Field pending</small></span>
+    <span class="td-param"><span>Epochs</span><strong id="td-epochs">—</strong><small id="td-epochs-detail">Sequence pending</small></span>
+    <span class="td-param"><span>WCS alignment</span><strong id="td-param-alignment">—</strong></span>
+    <span class="td-param"><span>Subtraction</span><strong id="td-param-subtraction">—</strong></span>
+    <span class="td-param"><span>Noise filter</span><strong id="td-param-noise">—</strong></span>
+    <span class="td-param"><span>Detection threshold</span><strong id="td-param-threshold">—</strong><small>median + N·MADσ per difference frame</small></span>
+  </aside>
+  <div class="td-panel" aria-label="Analysis panels">
+    <h3>2 · Analysis — reference, target epoch and difference</h3>
+    <div class="td-imgs">
+      <figure><img id="td-reference" alt="Median reference coadd of the aligned sequence" loading="lazy" decoding="async"><figcaption><strong>Reference frame (median coadd)</strong> — fixed stars only; anything that moved or flashed is averaged down.</figcaption></figure>
+      <figure><img id="td-gif" alt="Animated GIF of the difference-imaging subtraction across the sequence" loading="lazy" decoding="async"><figcaption><strong>Blink player — pixel subtraction, frame by frame</strong> — median reference removed (OIS-style flux/kernel match); fixed stars cancel, changes remain.</figcaption></figure>
+      <figure><img id="td-annotated" alt="Annotated difference image at the richest epoch with candidate boxes" loading="lazy" decoding="async"><figcaption><strong id="td-annotated-cap">Difference image (annotated)</strong> — boxes mark each candidate detection at this epoch.</figcaption></figure>
+    </div>
+  </div>
+  <aside class="td-panel" aria-label="Detected anomalies">
+    <h3 id="td-cand-heading">3 · Detected anomalies</h3>
+    <div id="td-candidate-list"><p>Loading candidates…</p></div>
+  </aside>
+</div>
 <div class="fact-grid">
   <article class="fact"><span>Frames analysed</span><strong id="td-frames">—</strong><small id="td-frames-detail">Sequence pending</small></article>
   <article class="fact"><span>Raw detections</span><strong id="td-raw">—</strong><small id="td-raw-detail">Before noise filtering</small></article>
   <article class="fact"><span>Noise vetoed</span><strong id="td-vetoed">—</strong><small id="td-vetoed-detail">Cosmic rays + hot pixels + residuals</small></article>
   <article class="fact"><span>Candidates</span><strong id="td-candidates">—</strong><small id="td-candidates-detail">Fixed / linear / accelerating</small></article>
 </div>
-<figure><img id="td-gif" alt="Animated GIF of the difference-imaging subtraction across the sequence" loading="lazy" decoding="async"><figcaption><strong>Pixel subtraction, frame by frame</strong> — median reference removed (OIS-style flux/kernel match); fixed stars cancel, changes remain.</figcaption></figure>
+<h3 style="margin-top:1.2rem" id="td-detail-title">Candidate detail — light curve &amp; trajectory</h3>
+<div class="td-detail-charts" id="td-detail-charts"><p>Select a candidate above to see its light curve and trajectory.</p></div>
 <h3 style="margin-top:1.2rem">Candidates — detailed per-object analysis</h3>
 <div class="vig-table" id="time-domain-candidates"><p>Loading candidates…</p></div>
 <div class="finder-grid" id="time-domain-lightcurves"><p>Loading light curves…</p></div>
@@ -988,7 +1034,66 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
     byId('td-candidates-detail').textContent = `fixed ${tdCounts.fixed_brightening ?? 0} · linear ${tdCounts.linear_movers ?? 0} · accelerating ${tdCounts.accelerating_movers ?? 0}`;
     const gifEl = byId('td-gif');
     if (td.difference_gif) { gifEl.src = td.difference_gif; } else { gifEl.removeAttribute('src'); }
+    const tdDash = td.dashboard || {};
+    const tdParams = tdDash.parameters || {};
+    const tdEpochs = tdDash.epochs || {};
+    byId('td-target').textContent = tdDash.target_name || '—';
+    byId('td-target-detail').textContent = tdDash.field_label ? `field ${tdDash.field_label} · ${(td.sequence || {}).shape_px ? (td.sequence.shape_px.join('×') + ' px') : '—'}` : '—';
+    byId('td-epochs').textContent = `${tdEpochs.n_frames ?? (td.sequence || {}).n_frames ?? '—'} frames`;
+    byId('td-epochs-detail').textContent = `MJD ${tdEpochs.first_mjd ?? '—'} → ${tdEpochs.last_mjd ?? '—'} · cadence ${tdEpochs.cadence_days ?? '—'} d`;
+    byId('td-param-alignment').textContent = tdParams.alignment || '—';
+    byId('td-param-subtraction').textContent = tdParams.subtraction || '—';
+    byId('td-param-noise').textContent = tdParams.noise_filter || '—';
+    byId('td-param-threshold').textContent = tdParams.detection_threshold_sigma != null ? `${tdParams.detection_threshold_sigma}σ` : '—';
+    const refEl = byId('td-reference');
+    if (td.reference_image) { refEl.src = td.reference_image; } else { refEl.removeAttribute('src'); }
+    const annEl = byId('td-annotated');
+    if (td.annotated_difference_image) { annEl.src = td.annotated_difference_image; } else { annEl.removeAttribute('src'); }
+    byId('td-annotated-cap').textContent = `Difference image (annotated) — epoch frame ${tdDash.peak_difference_frame_index ?? '—'} · MJD ${tdDash.peak_difference_epoch_mjd ?? '—'}`;
     const tdCands = Array.isArray(td.candidates) ? td.candidates : [];
+    const tdReal = tdCands.filter(c => c.classification !== 'artifact');
+    byId('td-cand-heading').textContent = `3 · Detected anomalies (${tdReal.length} candidate${tdReal.length === 1 ? '' : 's'})`;
+    const tdList = byId('td-candidate-list');
+    const tdDetail = byId('td-detail-charts');
+    const showTdCandidate = cand => {
+      tdList.querySelectorAll('.td-cand-btn').forEach(b => b.classList.toggle('active', b.dataset.cid === cand.candidate_id));
+      byId('td-detail-title').textContent = `${cand.candidate_id} · ${cand.classification} — light curve & trajectory`;
+      const figs = [];
+      const mkFig = (srcUrl, altText, captionText) => {
+        if (!srcUrl) return;
+        const figure = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = srcUrl; img.alt = altText; img.loading = 'lazy'; img.decoding = 'async';
+        const cap = document.createElement('figcaption');
+        const strong = document.createElement('strong'); strong.textContent = captionText;
+        cap.append(strong);
+        figure.append(img, cap);
+        figs.push(figure);
+      };
+      mkFig(cand.light_curve_mjd_image, `Light curve vs MJD of ${cand.candidate_id}`, `${cand.candidate_id} — difference flux vs epoch MJD`);
+      mkFig(cand.trajectory_image, `Trajectory of ${cand.candidate_id}`, `${cand.candidate_id} — trajectory (col vs row, pixels)`);
+      mkFig(cand.light_curve_image, `Light curve of ${cand.candidate_id}`, `${cand.candidate_id} — difference flux vs frame`);
+      tdDetail.replaceChildren(...(figs.length ? figs : [document.createTextNode('No charts supplied for this candidate.')]));
+    };
+    if (tdReal.length) {
+      tdList.replaceChildren(...tdReal.map(cand => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'td-cand-btn'; btn.dataset.cid = cand.candidate_id;
+        const cid = document.createElement('span'); cid.className = 'cid';
+        cid.textContent = `${cand.candidate_id} · ${cand.classification}`;
+        const hyp = document.createElement('span'); hyp.className = 'hyp';
+        const vel = Array.isArray(cand.velocity_px_per_day) ? cand.velocity_px_per_day.join(', ') : '—';
+        const acc = Array.isArray(cand.acceleration_px_per_day2) ? cand.acceleration_px_per_day2.join(', ') : '—';
+        hyp.textContent = `${cand.hypothesis || ''} · peak SNR ${cand.peak_snr ?? '—'} · v ${vel} px/day · a ${acc} px/day²`;
+        btn.append(cid, hyp);
+        btn.addEventListener('click', () => showTdCandidate(cand));
+        return btn;
+      }));
+      showTdCandidate(tdReal[0]);
+    } else {
+      tdList.textContent = 'No candidate survived alignment, subtraction and noise filtering.';
+      tdDetail.textContent = 'No candidate detail available.';
+    }
     const tdBox = byId('time-domain-candidates');
     if (tdCands.length) {
       tdBox.replaceChildren(makeTable(tdCands, [
@@ -1080,6 +1185,19 @@ fetch('status.json', {cache: 'no-store'}).then(response => { if (!response.ok) t
   byId('td-vetoed-detail').textContent = 'Status payload unavailable.';
   byId('td-candidates').textContent = '—';
   byId('td-candidates-detail').textContent = 'Status payload unavailable.';
+  byId('td-target').textContent = '—';
+  byId('td-target-detail').textContent = 'Field unavailable';
+  byId('td-epochs').textContent = '—';
+  byId('td-epochs-detail').textContent = 'Sequence unavailable';
+  byId('td-param-alignment').textContent = '—';
+  byId('td-param-subtraction').textContent = '—';
+  byId('td-param-noise').textContent = '—';
+  byId('td-param-threshold').textContent = '—';
+  byId('td-candidate-list').textContent = 'Status payload unavailable.';
+  byId('td-detail-charts').textContent = 'Status payload unavailable.';
+  byId('td-detail-title').textContent = 'Candidate detail — light curve & trajectory';
+  byId('td-cand-heading').textContent = '3 · Detected anomalies';
+  byId('td-annotated-cap').textContent = 'Difference image (annotated)';
   byId('time-domain-meta').textContent = 'Instrument provenance unavailable.';
   byId('time-domain-flag').className = 'vig-flag yellow';
   byId('time-domain-flag').textContent = 'STATUS UNAVAILABLE — report flag unknown.';
