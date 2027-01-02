@@ -257,10 +257,28 @@ def query_mast_sequence(*, ra_deg: float, dec_deg: float,
         return block
     try:
         radius = min(max(float(radius_arcmin), 0.1), 30.0)
-        table = MastMissions(mission=mission).query_region(
-            SkyCoord(ra=float(ra_deg) % 360.0 * u.deg,
-                     dec=float(dec_deg) * u.deg, frame="icrs"),
-            radius=radius * u.arcmin)
+        # Same resilience contract as oar.mast_loader: bounded attempts
+        # with backoff, so a hung MAST endpoint can never hang a build.
+        from .mast_loader import MAST_BACKOFF_S, MAST_MAX_ATTEMPTS, MAST_QUERY_TIMEOUT_S, _run_with_timeout  # noqa: PLC0415
+        import time as _time  # noqa: PLC0415
+        client = MastMissions(mission=mission)
+        coord = SkyCoord(ra=float(ra_deg) % 360.0 * u.deg,
+                         dec=float(dec_deg) * u.deg, frame="icrs")
+        table = None
+        last_exc: Exception | None = None
+        for attempt in range(max(1, int(MAST_MAX_ATTEMPTS))):
+            try:
+                table = _run_with_timeout(
+                    lambda: client.query_region(coord, radius=radius * u.arcmin),
+                    MAST_QUERY_TIMEOUT_S)
+                last_exc = None
+                break
+            except Exception as exc:  # noqa: BLE001 - retried below, then reported
+                last_exc = exc
+                if attempt + 1 < MAST_MAX_ATTEMPTS:
+                    _time.sleep(float(MAST_BACKOFF_S) * (2 ** attempt))
+        if last_exc is not None:
+            raise last_exc
         rows = list(table)[: max(1, int(max_rows))] if table is not None else []
     except Exception as exc:  # network / service errors: report, never invent
         block["reason"] = f"MAST sequence query failed ({type(exc).__name__}: {exc})."

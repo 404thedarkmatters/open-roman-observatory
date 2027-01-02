@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 import hashlib
 import math
 import re
+import time
 from typing import Any
 
 import numpy as np
@@ -52,6 +53,12 @@ MAST_SEARCH_UI = "https://mast.stsci.edu/search/ui/#/roman"
 DEFAULT_MISSION = "roman_wfi"
 # astroquery MastMissions caps cone radius at 30 arcmin.
 MAX_CONE_RADIUS_ARCMIN = 30.0
+# Live-load resilience: a slow/hung MAST service must never hang a build.
+# Each attempt is bounded; transient failures retry with backoff, then the
+# caller falls back to the synthetic fixture with an exact reason.
+MAST_QUERY_TIMEOUT_S = 30.0
+MAST_MAX_ATTEMPTS = 3
+MAST_BACKOFF_S = 2.0
 
 
 @dataclass(frozen=True)
@@ -206,8 +213,18 @@ def observation_from_mast_row(row: Any, *, mission: str = DEFAULT_MISSION,
 
 def _query_mast_cone(*, ra_deg: float, dec_deg: float,
                      radius_arcmin: float, mission: str,
-                     max_rows: int) -> list[Any]:
-    """Metadata-only cone query via astroquery (imported lazily)."""
+                     max_rows: int,
+                     timeout_s: float = MAST_QUERY_TIMEOUT_S,
+                     max_attempts: int = MAST_MAX_ATTEMPTS,
+                     backoff_s: float = MAST_BACKOFF_S) -> list[Any]:
+    """Metadata-only cone query via astroquery (imported lazily).
+
+    Retries transient failures (network/service/timeout) with exponential
+    backoff and bounds every attempt with ``signal`` when available, so a
+    hung MAST endpoint can never hang the site build. Raises the last
+    error after all attempts; :func:`load_mast_observation` converts any
+    failure into an honest ``available=False`` result.
+    """
     from astroquery.mast import MastMissions  # noqa: PLC0415 - optional dep
     from astropy.coordinates import SkyCoord  # noqa: PLC0415
     import astropy.units as u  # noqa: PLC0415
@@ -216,9 +233,59 @@ def _query_mast_cone(*, ra_deg: float, dec_deg: float,
     client = MastMissions(mission=mission)
     coord = SkyCoord(ra=float(ra_deg) % 360.0 * u.deg,
                      dec=float(dec_deg) * u.deg, frame="icrs")
-    table = client.query_region(coord, radius=radius * u.arcmin)
-    rows = list(table) if table is not None else []
-    return rows[: max(1, int(max_rows))]
+    attempts = max(1, int(max_attempts))
+    last_exc: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            def _once() -> Any:
+                return client.query_region(coord, radius=radius * u.arcmin)
+
+            table = _run_with_timeout(_once, timeout_s)
+            rows = list(table) if table is not None else []
+            return rows[: max(1, int(max_rows))]
+        except ImportError:
+            raise
+        except Exception as exc:  # transient network/service/timeout errors
+            last_exc = exc
+            if attempt + 1 < attempts and backoff_s > 0:
+                time.sleep(float(backoff_s) * (2 ** attempt))
+    assert last_exc is not None  # attempts >= 1 guarantees a failure path
+    raise last_exc
+
+
+def _run_with_timeout(fn: Any, timeout_s: float) -> Any:
+    """Run ``fn()`` bounded by ``timeout_s`` when signal timers work.
+
+    ``signal.setitimer`` only works on the main thread of a Unix process;
+    anywhere else (or with a non-positive timeout) the call simply runs
+    unbounded rather than failing — the retry/backoff in the caller and
+    the workflow-level job timeout remain the outer safety nets.
+    """
+    if not timeout_s or timeout_s <= 0:
+        return fn()
+    try:
+        import signal  # noqa: PLC0415
+    except Exception:
+        return fn()
+    if not hasattr(signal, "setitimer") or not hasattr(signal, "SIGALRM"):
+        return fn()
+
+    def _handler(signum: Any, frame: Any) -> None:
+        raise TimeoutError(f"MAST query exceeded {timeout_s:g}s timeout")
+
+    try:
+        previous = signal.signal(signal.SIGALRM, _handler)
+    except (ValueError, OSError):
+        return fn()  # not the main thread: run without the timer
+    try:
+        signal.setitimer(signal.ITIMER_REAL, float(timeout_s))
+        return fn()
+    finally:
+        try:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+        except (ValueError, OSError):
+            pass
 
 
 def _download_first_product(row: Any, *, mission: str) -> np.ndarray | None:

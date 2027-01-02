@@ -60,29 +60,51 @@ def build_status_payload(seed: int = 2407, *, telescope_images: list[dict] | Non
     mast_block = None
     result = None
     if requested in ("live", "archive"):
-        from .mast_loader import (  # noqa: PLC0415 - lazy: astroquery is optional
-            DEFAULT_MISSION, load_mast_observation, mast_provenance_block,
-            pipeline_observation,
-        )
-        loader = mast_loader or load_mast_observation
-        load = loader(ra_deg=mast_ra_deg, dec_deg=mast_dec_deg,
-                      radius_arcmin=mast_radius_arcmin,
-                      mission=mast_mission or DEFAULT_MISSION,
-                      download_products=bool(mast_download_products))
-        mast_block = mast_provenance_block(load)
-        if load.available and load.observation is not None:
-            obs = load.observation
-            from .mast_loader import datetime_from_mjd  # noqa: PLC0415
-            result = OARPipeline(random_seed=seed).run(
-                pipeline_observation(obs),
-                product_id=obs.product_id, survey_id=obs.survey_id,
-                input_uri=obs.input_uri,
-                ra_deg=obs.ra_deg, dec_deg=obs.dec_deg,
-                detector_id=obs.detector_id,
-                source_mode=SourceMode.live if requested == "live" else SourceMode.archive,
-                wcs_version="mast-wcs-1",
-                timestamp_utc=datetime_from_mjd(obs.epoch_mjd),
+        # A live load must NEVER take the site down: any failure (loader
+        # raising, MAST unreachable, malformed product, pipeline error on
+        # real data) falls back to the deterministic synthetic fixture
+        # with the exact reason recorded in data_sources. Synthetic data
+        # is never labelled live.
+        try:
+            from .mast_loader import (  # noqa: PLC0415 - lazy: astroquery is optional
+                DEFAULT_MISSION, load_mast_observation, mast_provenance_block,
+                pipeline_observation,
             )
+            loader = mast_loader or load_mast_observation
+            load = loader(ra_deg=mast_ra_deg, dec_deg=mast_dec_deg,
+                          radius_arcmin=mast_radius_arcmin,
+                          mission=mast_mission or DEFAULT_MISSION,
+                          download_products=bool(mast_download_products))
+            mast_block = mast_provenance_block(load)
+            if load.available and load.observation is not None:
+                obs = load.observation
+                from .mast_loader import datetime_from_mjd  # noqa: PLC0415
+                result = OARPipeline(random_seed=seed).run(
+                    pipeline_observation(obs),
+                    product_id=obs.product_id, survey_id=obs.survey_id,
+                    input_uri=obs.input_uri,
+                    ra_deg=obs.ra_deg, dec_deg=obs.dec_deg,
+                    detector_id=obs.detector_id,
+                    source_mode=SourceMode.live if requested == "live" else SourceMode.archive,
+                    wcs_version="mast-wcs-1",
+                    timestamp_utc=datetime_from_mjd(obs.epoch_mjd),
+                )
+        except Exception as exc:  # noqa: BLE001 - deliberate: never break the site
+            result = None
+            try:
+                from .mast_loader import MastLoadResult, mast_provenance_block  # noqa: PLC0415
+                failed = MastLoadResult(
+                    available=False, observation=None,
+                    reason=(f"Live MAST load failed safely ({type(exc).__name__}: "
+                            f"{exc}); falling back to the synthetic fixture."),
+                    queried_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                    mission=mast_mission or "roman_wfi",
+                    cone={"ra_deg": float(mast_ra_deg), "dec_deg": float(mast_dec_deg),
+                          "radius_arcmin": float(mast_radius_arcmin),
+                          "mission": mast_mission or "roman_wfi"})
+                mast_block = mast_provenance_block(failed)
+            except Exception:
+                mast_block = None
     if result is None:
         obs = generate_synthetic_observation(seed=seed)
         result = OARPipeline(random_seed=seed).run(obs)
