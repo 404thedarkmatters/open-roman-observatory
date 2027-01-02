@@ -3,7 +3,10 @@
 Replaces the inline shell/Python previously embedded in the publish
 workflow. Generates the synthetic status payload, renders the homepage and
 docs, copies the Roman first-images hero art and reference images, and writes a provenance
-manifest with per-file SHA-256 checksums.
+manifest with per-file SHA-256 checksums. Every build also renders the
+automatic daily time-domain report (``reports/daily_report_<date>.html``)
+from the same payload via ``oar.daily_report`` — real payload numbers
+only, source labelled exactly as supplied.
 
 Usage:
     oar-build-site [OUTPUT_DIR] [--source-commit SHA] [--source-mode synthetic|live]
