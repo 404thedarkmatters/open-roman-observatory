@@ -46,6 +46,12 @@ ROMAN_ASSETS = (
     "roman-orion-nebula-crop-hero.jpg",
 )
 
+# Custom domain for GitHub Pages. Written into every build so the hourly
+# scheduled rebuild keeps serving https://thedarkmatters.space (Cloudflare
+# DNS: A @ -> 185.199.108.153/109.153/110.153/111.153, CNAME www ->
+# 404thedarkmatters.github.io, proxy OFF / DNS-only so Pages TLS works).
+PAGES_CUSTOM_DOMAIN = "thedarkmatters.space"
+
 
 def _git_commit_sha() -> str:
     env_sha = os.environ.get("GITHUB_SHA", "").strip()
@@ -155,6 +161,8 @@ def main(argv: list[str] | None = None) -> None:
                                    mast_radius_arcmin=args.mast_radius_arcmin)
     generated_at = payload.get("generated_at") or datetime.now(timezone.utc).isoformat()
     assets = _load_assets(repo_root)
+    # GitHub Pages custom-domain file (must survive every rebuild).
+    assets["CNAME"] = f"{PAGES_CUSTOM_DOMAIN}\n".encode("utf-8")
     assets.update(analysis_assets)
     assets.update(solar_assets)
     assets.update(vigilante_assets)
