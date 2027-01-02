@@ -8,7 +8,7 @@ psycopg2-binary>=2.9
 redis>=5.0
 
 # Pipeline de astronomia (mesma stack do Report 05 já validada)
-numpy>=1.26
+numpy>=2.6.0
 Pillow>=10
 astropy>=6.0
 astroquery>=0.4.12
